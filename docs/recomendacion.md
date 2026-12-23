@@ -1,6 +1,34 @@
 # Cómo recomienda MiPeli: contrato con el backend
 
-El frontend recomienda hoy con un catálogo de demo (`src/data.tsx`) y una heurística local (`src/recommend.ts`). Este documento fija qué manda el frontend, qué debe devolver el backend y cómo conviene armarlo con TMDB (base) y TasteDive (refuerzo opcional). Al conectar el backend se reemplaza `recommend()` por una llamada; la interfaz no cambia.
+El frontend recomienda hoy con un catálogo de demo (`src/data.tsx`) y una heurística local (`src/recommend.ts`). Este documento fija qué manda el frontend, qué debe devolver el backend y cómo conviene armarlo con TMDB (base) y TasteDive (refuerzo opcional). Al conectar el backend, `recommend()` pasa a consumir las candidatas que este entrega; la interfaz no cambia. Arquitectura y caché: sección 0.
+
+## 0. Arquitectura mixta y caché
+
+**Reparto (decidido):** el backend (FastAPI en Render, MongoDB Atlas) consulta TMDB, OMDb y, opcionalmente, TasteDive, y entrega **hasta 60 candidatas con todos sus datos**. El **puntaje, las razones y las marcas se quedan en el frontend** (`src/recommend.ts`): así afinar ("más como esta", "ya la vi") responde al instante sin otra llamada. Esto reemplaza lo que decía la sección 3 sobre calcular el puntaje en el backend: los pesos de esa sección son los de `recommend.ts`.
+
+**Endpoints** (en `https://mipeli-api.onrender.com`; detalle en el README del backend):
+
+| Endpoint | Acceso | Límite por IP |
+|---|---|---|
+| `POST /recommend` | Público, para que los invitados también reciban recomendaciones | 10 por minuto |
+| `GET /search?q=&lang=` | Público | 60 por minuto |
+| `GET /survey/duels?lang=`, `GET /survey/suggestions?lang=` | Público | 30 por minuto |
+| `GET`, `POST /surveys`, `PATCH`, `DELETE /surveys/{id}` (sección 8) | `Authorization: Bearer <idToken>` | |
+| `GET /health`, `GET /health/db` | Público (Render y el monitor externo) | |
+
+Al pasar el límite responde `429` con `Retry-After`: el frontend debe mostrar "Espera un momento" y no reintentar solo. El plan gratis de Render duerme la API tras 15 minutos sin uso y la primera llamada tarda ~30 s en despertarla: hace falta un estado de carga, no un error.
+
+**Caché con vencimiento (no catálogo permanente):** el dato se pide a la API la primera vez, se guarda en Mongo con `fetched_at` y se sirve local hasta que vence. El vencimiento es **blando**: si el dato está viejo se vuelve a pedir y, si la API falla, se sirve la copia vieja. Un índice TTL de 90 días solo limpia lo abandonado.
+
+| Dato | Vence a las |
+|---|---|
+| Detalle de la película (reparto, director, póster, fechas de estreno, títulos y sinopsis en es y en) | 30 días |
+| Nota de IMDb (OMDb) | 14 días |
+| Plataformas de cada película en CR, lista de proveedores y cartelera | 12 h |
+| Recomendaciones por ancla, `discover` y búsquedas | 12 h |
+| Cruces nombre → id de TasteDive (si se agrega) | 30 días |
+
+**Plataformas del usuario:** la encuesta abre con ellas (paso 1). "Recomiéndame donde sea" es la lista vacía (`ownedPlatforms = []`) y significa sin filtro de plataforma. Se eligen solo al empezar: los resultados ya no las cambian, así las encuestas guardadas no dependen de cambios posteriores.
 
 ## 1. Qué manda el frontend (`Answers` en `src/recommend.ts`)
 
@@ -14,13 +42,27 @@ El frontend recomienda hoy con un catálogo de demo (`src/data.tsx`) y una heur�
 | `liked[]` | Favoritas escritas o tocadas (máx. 3) | Paso 4 | Anclas de peso 1 |
 | `boosted[]` | "Más como esta" desde los resultados | Afinar | Anclas de peso 0,8; la película sigue en la lista |
 | `seen[]`, `disliked[]` | "Ya la vi", "No me interesa" | Afinar | Se excluyen |
-| `ownedPlatforms[]` | Plataformas del usuario y, si va al cine, `Cine` (se guardan) | Paso 1 / resultados | `watch_region=CR`, `with_watch_providers` (ids separados por `\|`) y `with_watch_monetization_types=flatrate`. `Cine` no es un proveedor de TMDB: ver la sección 7 |
+| `ownedPlatforms[]` | Plataformas del usuario y, si va al cine, `Cine` (se guardan). Vacía = "Recomiéndame donde sea" | Paso 1 | `watch_region=CR`, `with_watch_providers` (ids separados por `\|`) y `with_watch_monetization_types=flatrate`. `Cine` no es un proveedor de TMDB: ver la sección 7 |
 
-En el frontend las películas se identifican por título (demo). El backend usará ids de TMDB y el frontend los enviará tal cual (`liked`, `duelPicks`… pasan a ser listas de ids).
+En el frontend las películas se identifican por título (demo). El backend usa ids de TMDB: `liked`, `duelPicks`, `boosted`, `seen` y `disliked` pasan a ser listas de ids **como texto** (`"496243"`), los mismos que devuelven `/search` y `/survey/*`.
+
+`POST /recommend` recibe `{ answers, ownedPlatforms, lang }`: `answers` es `Answers` sin `ownedPlatforms`, que va aparte porque no se guarda con la encuesta; `lang` es `es` o `en` y decide el idioma de títulos y sinopsis.
 
 ## 2. Qué debe devolver
 
-Una lista ordenada de `Rec` = `Movie` (ver `src/data.tsx`) más:
+`POST /recommend` devuelve **hasta 60 candidatas** (`Candidate`; con filtros normales, unas 30), con la forma de `Movie` de `src/data.tsx` y estos cambios:
+
+- `id`: id de TMDB (número). Es lo que se manda de vuelta en `liked`, `boosted`, etc.
+- `poster`: URL completa en `image.tmdb.org` (o `null`); reemplaza a `color` y a `poster()`.
+- `title` y `overview` en el idioma pedido; `director` une a todos los directores ("Joel Coen y Ethan Coen").
+- `genres`: siempre los nombres en español de `src/data.tsx`; el frontend los traduce como hoy.
+- `imdbId` e `imdb` (nota de IMDb o `null` si OMDb no la tiene o está caído).
+- `platforms`: nombres de `src/data.tsx`, con `'Cine'` primero si está en cartelera en CR (sección 7).
+- `viaAnchors`: ids de las anclas que la recomendaron, para la razón `liked`.
+
+El backend ya aplica los filtros duros: excluye anclas, vistas y descartadas, quita los géneros evitados o prohibidos por la compañía, y deja fuera lo que dura más que `maxRuntime` o no está en las plataformas elegidas. Por eso, con backend, `flags` casi nunca se va a activar.
+
+El frontend las puntúa y las ordena (`recommend.ts`); de ahí salen `Rec` = `Movie` más:
 
 - `reasons`: hasta 2 de `{ kind: 'director' | 'liked' | 'mood' | 'platform' | 'cinema', ref }`. `ref` es el título de la película ancla, la clave del mood o el nombre de la plataforma; `cinema` se dibuja como "En cines" y no necesita `ref`. Se muestra antes que el mood porque solo caben 2 razones.
 - `flags`: `offPlatform` (no está en las plataformas del usuario, cine incluido) y `overRuntime` (dura más de `maxRuntime`).
@@ -28,15 +70,17 @@ Una lista ordenada de `Rec` = `Movie` (ver `src/data.tsx`) más:
 
 Orden: primero las que cumplen todas las restricciones (sin `flags`), cada grupo por puntaje. Las que incumplen solo salen si no alcanzan las que sí cumplen, y siempre marcadas.
 
-Además: los duelos (4 pares con contraste de tono, época y estilo), las sugerencias de favoritas y la búsqueda de títulos. Hoy son datos locales (`duels` y `suggestions` en `src/survey.ts`, `searchMovies`); con backend serán `/search/movie` de TMDB y listas servidas por él (de `/trending` o curadas).
+Además: los duelos (4 pares con contraste de tono, época y estilo), las sugerencias de favoritas y la búsqueda de títulos. Hoy son datos locales (`duels` y `suggestions` en `src/survey.ts`, `searchMovies`). Con backend: `GET /survey/duels` devuelve 4 pares `[Candidate, Candidate]` y `GET /survey/suggestions` una lista de `Candidate`, ambas curadas en `app/catalog.py`; `GET /search` devuelve hasta 8 `{ id, title, year, poster }`, ordenados por número de votos, buscando en español y en inglés.
 
 ## 3. Algoritmo propuesto (solo TMDB)
+
+> Los pasos 1, 2 y 7 los hace el backend (candidatas y detalle). Los pasos 3 y 4 (puntaje y diversidad) corren en el frontend con `recommend.ts`; el backend solo entrega los datos que necesitan.
 
 1. **Candidatas**, unión sin repetidas y sin las ya vistas, descartadas o elegidas:
    - `GET /3/movie/{id}/recommendations` de cada ancla (máx. 5 anclas; una ancla pesa más si es favorita). Una película recomendada desde varias anclas puntúa más (cuenta de coincidencias).
    - `GET /3/discover/movie` con los filtros de arriba más un piso de calidad (`vote_count.gte` ≈ 300 y `vote_average.gte` ≈ 6,3), 1 o 2 páginas, `sort_by=popularity.desc` o `vote_average.desc`.
    - `/similar` solo como relleno: según la comunidad usa géneros y keywords y es más ruidoso (no es una garantía oficial; validar con pruebas).
-2. **Detalle** solo de las mejores ~30: `GET /3/movie/{id}?append_to_response=credits,keywords,watch/providers`. Cachear por id (≈ 24 h).
+2. **Detalle** de las primeras 60, 8 a la vez: `GET /3/movie/{id}?append_to_response=credits,release_dates,translations` (30 días en caché) y `watch/providers` aparte (12 h). Las plataformas se revisan antes del detalle, para no pedirlo de lo que se va a descartar.
 3. **Puntaje** (valores iniciales, los mismos del demo): nota/10, + 1,6 por cada género del mood (máx. 2), + afinidad con las anclas (género Jaccard × 1,5, mismo director +1,5, reparto compartido +0,5, época ±8 años +0,3; tope 4), + 0,5 por género que suma la compañía. Con keywords y reparto reales, la afinidad mejora (Jaccard de keywords).
 4. **Diversidad**: evitar 5 películas del mismo director o saga (reordenar con MMR).
 5. **Respuesta**: las N pedidas más unos extras, con `reasons` y `flags`, y la nota de IMDb solo de las que se devuelven (OMDb por `imdb_id`).
@@ -71,11 +115,11 @@ Además: los duelos (4 pares con contraste de tono, época y estilo), las sugere
 
 | Hoy (demo) | Con backend |
 |---|---|
-| `recommend()` en `src/recommend.ts` | `POST /recommend` con `Answers`; devuelve `Rec[]` |
+| `recommend()` en `src/recommend.ts` | Se queda en el frontend y consume las candidatas de `POST /recommend` (con `Answers`) en vez de `catalog` |
 | `searchMovies()` en `src/survey.ts` | `GET /search?q=` (TMDB `/search/movie`) |
 | `duels`, `suggestions` en `src/survey.ts` | `GET /survey/duels` y `GET /survey/suggestions` |
 | `catalog` en `src/data.tsx` | Se elimina; `poster()` se reemplaza por la imagen de TMDB |
-| `npm run check` (`src/recommend.check.ts`) | Se convierte en pruebas del backend con los mismos casos |
+| `npm run check` (`src/recommend.check.ts`) | Se queda (el puntaje sigue en el frontend), con candidatas de ejemplo en vez de `catalog`. Los filtros ya tienen pruebas en el backend |
 | Marcas `'Cine'` en `catalog` (demo) | Sección 7: se calcula con TMDB |
 | `loadRuns` y `storeRuns` en `src/history.ts` | `GET`, `POST` y `DELETE /surveys` (sección 8) |
 
@@ -93,7 +137,7 @@ Además: los duelos (4 pares con contraste de tono, época y estilo), las sugere
 
 **Antes de depender de esto:** con la key, comparar durante dos semanas `now_playing?region=CR` contra la cartelera real de las cadenas. Si cubre menos de ~70 % de los títulos, completar con otra fuente de cartelera local o probar con una región vecina.
 
-**Caché:** la lista de cartelera, ≤ 12 h (cambia cada semana); `release_dates` por película, 24 h. **Atribución:** las fechas de estreno son datos de TMDB (aviso ya en Contacto); JustWatch aplica solo al streaming.
+**Caché:** la lista de cartelera, 12 h (cambia cada semana); las `release_dates` llegan con el detalle de la película (30 días) y la ventana de 45 días se calcula en cada pedido. **Atribución:** las fechas de estreno son datos de TMDB (aviso ya en Contacto); JustWatch aplica solo al streaming.
 
 ## 8. Encuestas guardadas (Mi perfil)
 
@@ -105,3 +149,12 @@ Además: los duelos (4 pares con contraste de tono, época y estilo), las sugere
 - Guardar la foto como **ids de TMDB**, no solo las respuestas: así reabrir muestra exactamente lo que se recomendó ese día aunque cambien la cartelera, las plataformas o el algoritmo. "Ver resultados" mostraría esa foto (con los datos al día de cada id) y un botón aparte, "Repetir con estas respuestas", volvería a calcular.
 - Migración opcional: al primer inicio de sesión con backend, subir las encuestas que haya en el navegador.
 - Privacidad: pasan a ser datos que MiPeli guarda en un servidor ⇒ actualizar `privacyPoints` y la FAQ (hoy dicen que viven solo en el navegador) y ofrecer el borrado de cuenta y datos.
+
+## 9. Pendiente en el frontend para conectar el backend
+
+- **CSP en `vercel.json`:** `https://image.tmdb.org` en `img-src` y `https://mipeli-api.onrender.com` en `connect-src`. Sin eso el navegador bloquea pósters y llamadas.
+- **Búsqueda:** esperar ~300 ms después de la última tecla antes de llamar a `/search` y cancelar la llamada anterior (`AbortController`). Con menos espera se llega al límite de 60 por minuto.
+- **Ids:** guardar y mandar ids de TMDB como texto en `liked`, `duelPicks`, `boosted`, `seen` y `disliked`.
+- **Sin plataformas en CR:** con "Recomiéndame donde sea", muchas candidatas llegan con `platforms = []`, porque TMDB no las tiene en ninguna plataforma de CR. Conviene mostrarlo en la ficha ("No está en streaming en Costa Rica") en vez de dejar la lista vacía.
+- **Espera y errores:** estado de carga para el arranque en frío de Render (~30 s), mensaje para el `429` y, si la API no responde, un error con "Reintentar".
+- **Limpieza:** quitar `catalog` y `poster()` de `src/data.tsx`, cambiar `history.ts` por `/surveys` y actualizar el texto de privacidad (secciones 5 y 8).
