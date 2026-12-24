@@ -1,5 +1,5 @@
 // Prueba de humo: sirve dist/ con las mismas cabeceras de vercel.json (CSP incluida) y comprueba que la app
-// cargue sin violaciones de CSP ni errores: landing → login → encuesta como invitado.
+// cargue sin violaciones de CSP ni errores: landing → login → encuesta como invitado (la API se simula).
 // `node scripts/smoke.mjs --serve` solo deja el servidor abierto para probar a mano.
 // Requiere un build previo (`npm run build`) y Chrome (en CI ya viene instalado; otro navegador: SMOKE_CHANNEL=msedge).
 import { createServer } from 'node:http';
@@ -33,6 +33,9 @@ if (process.argv.includes('--serve')) {
   const browser = await chromium.launch({ channel: process.env.SMOKE_CHANNEL ?? 'chrome' });
   try {
     const page = await browser.newPage();
+    // La encuesta precarga duelos y sugerencias; el smoke no depende del backend (ni de su CORS): listas vacías
+    await page.route(url => url.pathname.startsWith('/survey/'), route =>
+      route.fulfill({ json: [], headers: { 'Access-Control-Allow-Origin': '*' } }));
     page.on('pageerror', e => problems.push(`pageerror: ${e.message}`));
     page.on('console', m => {
       if (m.type() === 'error' && !m.location().url.endsWith('/favicon.ico')) problems.push(`console: ${m.text()} (${m.location().url})`);
