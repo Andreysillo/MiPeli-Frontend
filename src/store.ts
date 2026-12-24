@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { L, type Lang } from './i18n';
-import { CINE, platforms, type Platform } from './data';
+import { CINE, platforms, type Movie, type Platform } from './data';
 import { avoidOptions, buildSteps, type Company, type Mood, type Step } from './survey';
 import { authEnabled, firstName, onUserChange } from './auth';
 import { MAX_NAME, MAX_RUNS, loadRuns, storeRuns, type Run } from './history';
@@ -17,6 +17,8 @@ export type State = {
   // Respuestas de la encuesta (ver survey.ts). avoid y ownedPlatforms son preferencias estables y se guardan; el resto es de esta noche
   moods: Mood[]; maxRuntime: number | null; company: Company; avoid: string[];
   duelPicks: string[]; liked: string[]; boosted: string[]; disliked: string[]; seen: string[]; ownedPlatforms: Platform[];
+  // Las películas que se eligieron como favoritas, por id: los chips y las razones necesitan su título y póster
+  picked: Record<string, Movie>;
   useful: 'up' | 'down' | null;
   questSteps: Step[]; qi: number; duelIdx: number; questActive: boolean;
   // Encuestas guardadas de la cuenta (history.ts) y la que se está viendo (null: todavía sin guardar)
@@ -60,6 +62,7 @@ function initialState(): State {
     // Una plataforma guardada que ya no existe en la lista se descarta (el cine no es una plataforma de streaming, pero se guarda igual)
     ownedPlatforms: Array.isArray(saved.ownedPlatforms) ? saved.ownedPlatforms.filter(p => p in platforms || p === CINE) : [],
     useful: saved.useful || null,
+    picked: {},
     ...blankSurvey(),
     runs: [], returnTo: null,
     toast: null, confirm: null,

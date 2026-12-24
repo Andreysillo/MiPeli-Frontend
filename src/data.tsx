@@ -24,6 +24,12 @@ export type Movie = {
 // Las respuestas de la encuesta (liked, duelPicks, seen…) guardan el id de TMDB como texto, como lo recibe el backend
 export const idOf = (m: Movie) => String(m.id);
 
+// Un resultado de GET /search trae lo justo para elegirla; se completa con vacíos para usarlo como cualquier película
+export type SearchResult = Pick<Movie, 'id' | 'title' | 'year' | 'poster'>;
+export const fromSearch = (r: SearchResult): Movie => ({
+  ...r, director: null, cast: [], genres: [], runtime: null, country: null, overview: '', imdb: null, platforms: [], viaAnchors: [],
+});
+
 // Plataformas disponibles en Costa Rica, con su logo (src/assets/platforms) y la página de inicio a la que lleva cada botón.
 // Qué película está en cuál lo dirá el backend (TMDB watch/providers, region=CR).
 export type PlatformInfo = { url: string; logo: string };

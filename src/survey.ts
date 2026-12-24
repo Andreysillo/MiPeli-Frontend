@@ -1,8 +1,9 @@
 // Configuración de la encuesta: qué se pregunta, en qué orden y qué implica cada respuesta.
 // Los textos (nombres de moods, compañías, etc.) viven en i18n.ts; aquí van las claves y las reglas.
-// Cuando haya backend, los duelos y las sugerencias los servirá él y la búsqueda usará TMDB (/search/movie); ver docs/recomendacion.md.
+// La búsqueda de títulos va al backend (GET /search); los duelos y las sugerencias pasarán a servirse desde él (docs/recomendacion.md).
 import { Alien, Camera, Compass, Couch, Eye, Ghost, Heart, Smiley, type Icon } from '@phosphor-icons/react';
-import { catalogIn, type Movie, type Platform } from './data';
+import { api } from './api';
+import { catalogIn, fromSearch, type Movie, type Platform, type SearchResult } from './data';
 import type { Lang } from './i18n';
 
 export type Step = 'mood' | 'context' | 'duel' | 'favorites' | 'platforms';
@@ -54,14 +55,9 @@ const demoById = (id: number, lang: Lang) => catalogIn(lang).find(m => m.id === 
 export const duelsIn = (lang: Lang): [Movie, Movie][] => DUELS.map(([a, b]) => [demoById(a, lang), demoById(b, lang)]);
 export const suggestionsIn = (lang: Lang) => SUGGESTIONS.map(id => demoById(id, lang));
 
-const plain = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-
-// Búsqueda sobre el catálogo de demo (sin tildes ni mayúsculas); las que empiezan por lo escrito van primero
-export function searchMovies(query: string, lang: Lang, limit = 5): Movie[] {
-  const q = plain(query.trim());
-  if (q.length < 2) return [];
-  return catalogIn(lang)
-    .filter(m => plain(m.title).includes(q))
-    .sort((a, b) => Number(plain(b.title).startsWith(q)) - Number(plain(a.title).startsWith(q)))
-    .slice(0, limit);
-}
+// Búsqueda de títulos en TMDB a través del backend (hasta 8, en español y en inglés). Quien llama la cancela con `signal`
+// cuando se sigue escribiendo, y espera SEARCH_DELAY_MS tras la última tecla para no llegar al límite de 60 por minuto.
+export const MIN_QUERY = 2;
+export const SEARCH_DELAY_MS = 300;
+export const searchMovies = (query: string, lang: Lang, signal: AbortSignal) =>
+  api<SearchResult[]>(`/search?${new URLSearchParams({ q: query.trim(), lang })}`, { signal }).then(rs => rs.map(fromSearch));
