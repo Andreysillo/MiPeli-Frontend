@@ -1,7 +1,7 @@
 import * as esbuild from 'esbuild';
 
 // Build de producción (`npm run build`) y servidor de desarrollo con recarga automática (`npm run dev`).
-// La config web de Firebase sale de .env (ver .env.example) y se inyecta en el bundle con `define`.
+// La config web de Firebase y la URL de la API salen de .env (ver .env.example) y se inyectan en el bundle con `define`.
 try { process.loadEnvFile(); } catch { /* sin .env: el inicio de sesión con Google queda desactivado */ }
 
 const dev = process.argv.includes('--dev');
@@ -19,6 +19,7 @@ const options = {
   define: Object.fromEntries([
     ...firebaseKeys.map(k => [`process.env.${k}`, JSON.stringify(process.env[k] ?? '')]),
     ['process.env.DEV', JSON.stringify(dev ? '1' : '')],
+    ['process.env.API_URL', JSON.stringify(process.env.API_URL ?? '')], // vacío: la API de producción (src/api.ts)
   ]),
 };
 

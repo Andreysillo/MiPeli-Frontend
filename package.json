@@ -7,7 +7,7 @@
     "dev": "node build.mjs --dev",
     "build": "node build.mjs",
     "typecheck": "tsc",
-    "check": "esbuild src/recommend.check.ts --bundle --platform=node --format=esm --loader:.png=dataurl --loader:.jpg=dataurl --outfile=node_modules/.cache/mipeli-check.mjs --log-level=error && node node_modules/.cache/mipeli-check.mjs",
+    "check": "esbuild src/recommend.check.ts src/api.check.ts --bundle --platform=node --format=esm --loader:.png=dataurl --loader:.jpg=dataurl --out-extension:.js=.mjs --outdir=node_modules/.cache/mipeli-check --log-level=error && node node_modules/.cache/mipeli-check/recommend.check.mjs && node node_modules/.cache/mipeli-check/api.check.mjs",
     "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
