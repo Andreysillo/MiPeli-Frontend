@@ -1,11 +1,13 @@
 import { useMemo } from 'react';
 import DriftWall from './DriftWall';
-import { catalog, driftItem } from '../data';
+import { catalogIn, driftItem } from '../data';
+import { useApp } from '../store';
 
 // Mural de pósters que flota de fondo (Login). `scrim` oscurece la zona donde va el texto.
 export default function PosterWall({ scrim }: Readonly<{ scrim: string }>) {
-  // 24 bastan para llenar el muro; generar el arte de todo el catálogo trabaría la entrada
-  const wall = useMemo(() => catalog.slice(0, 24).map(driftItem), []);
+  const { st } = useApp();
+  // 24 bastan para llenar el muro
+  const wall = useMemo(() => catalogIn(st.lang).slice(0, 24).map(driftItem), [st.lang]);
   return (
     <>
       <div className="mp-bg">

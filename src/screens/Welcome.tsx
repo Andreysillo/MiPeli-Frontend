@@ -5,7 +5,7 @@ import { ArrowDown, ArrowRight } from '@phosphor-icons/react';
 import Button from '../components/Button';
 import CountUp from '../components/CountUp';
 import { genreName } from '../components/Movie';
-import { catalog, contactInfo, platforms, poster, type Movie } from '../data';
+import { catalogIn, contactInfo, demoByIds, platforms, posterOf, type Movie } from '../data';
 import { splitWords } from '../words';
 import { useApp } from '../store';
 
@@ -47,7 +47,7 @@ function Hero() {
 function PosterRow({ movies }: Readonly<{ movies: Movie[] }>) {
   return (
     <ul className="lp-marquee-set">
-      {movies.map(m => <li key={m.title}><img src={poster(m)} alt="" width={400} height={600} draggable={false} /></li>)}
+      {movies.map(m => <li key={m.id}><img src={posterOf(m)} alt="" width={400} height={600} draggable={false} /></li>)}
     </ul>
   );
 }
@@ -55,7 +55,7 @@ function PosterRow({ movies }: Readonly<{ movies: Movie[] }>) {
 // Tira de pósters a sangre que avanza sola y se acelera con la velocidad del scroll
 function Marquee() {
   const track = useRef<HTMLDivElement>(null);
-  const movies = useMemo(() => catalog.filter((_, i) => i % 4 === 0), []);
+  const movies = useMemo(() => catalogIn('es').filter((_, i) => i % 4 === 0), []); // solo los pósters: el idioma da igual
 
   useLayoutEffect(() => {
     const anim = track.current?.getAnimations()[0];
@@ -143,22 +143,22 @@ function ExampleCard({ m }: Readonly<{ m: Movie }>) {
 
   return (
     <li data-reveal className="lp-card">
-      <div className="lp-card-img"><img ref={img} src={poster(m)} alt="" width={400} height={600} loading="lazy" /></div>
+      <div className="lp-card-img"><img ref={img} src={posterOf(m)} alt="" width={400} height={600} loading="lazy" /></div>
       <p className="lp-card-cap">{m.title} <span className="lp-dim">— {genreName(m.genres[0], st.lang)}</span></p>
     </li>
   );
 }
 
-const EXAMPLES = ['Oldboy', 'In the Mood for Love'];
+const EXAMPLES = ['670', '843']; // Oldboy e In the Mood for Love (ids de TMDB)
 
 function Showcase() {
-  const { t } = useApp();
+  const { st, t } = useApp();
   const [title, dim] = t.landing.showTitle;
   return (
     <section className="lp-sec lp-in">
       <h2 data-reveal className="lp-h2"><span>{title}</span><span className="lp-dim">{dim}</span></h2>
       <ul className="lp-pair">
-        {catalog.filter(m => EXAMPLES.includes(m.title)).map(m => <ExampleCard key={m.title} m={m} />)}
+        {demoByIds(EXAMPLES, st.lang).map(m => <ExampleCard key={m.id} m={m} />)}
       </ul>
     </section>
   );

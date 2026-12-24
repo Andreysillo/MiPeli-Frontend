@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, FolderOpen, PencilSimple, Plus, SignOut, Trash } from '@phosphor-icons/react';
 import Button from '../components/Button';
 import ConfirmDialog from '../components/ConfirmDialog';
-import { catalog, poster } from '../data';
+import { demoByIds, posterOf } from '../data';
 import { MAX_NAME, type Run } from '../history';
 import { useApp } from '../store';
 
@@ -25,8 +25,8 @@ function RunCard({ run, onOpen, onDelete, onRename }: CardProps) {
   const auto = answers.moods.map(k => t.moodNames[k].name).join(' · ');
   const title = run.name || auto;
   const meta = [t.runMovies(run.titles.length), t.companyNames[answers.company], answers.maxRuntime ? t.timeOption(answers.maxRuntime) : null].filter(Boolean).join(' · ');
-  // Las que ya no estén en el catálogo se saltan
-  const thumbs = run.titles.slice(0, MAX_THUMBS).flatMap(movie => catalog.find(m => m.title === movie) ?? []);
+  // run.titles son ids de TMDB; las que ya no estén en el catálogo se saltan
+  const thumbs = demoByIds(run.titles.slice(0, MAX_THUMBS), st.lang);
 
   // Al abrir el campo se selecciona el nombre actual; al cerrarlo el foco vuelve al lápiz (que se dibuja de nuevo)
   useEffect(() => {
@@ -45,7 +45,7 @@ function RunCard({ run, onOpen, onDelete, onRename }: CardProps) {
   return (
     <li data-reveal className="mp-card mp-run">
       <div className="mp-run-thumbs" aria-hidden>
-        {thumbs.map(m => <img key={m.title} src={poster(m)} alt="" width={400} height={600} loading="lazy" />)}
+        {thumbs.map(m => <img key={m.id} src={posterOf(m)} alt="" width={400} height={600} loading="lazy" />)}
       </div>
       <div className="mp-stack" style={{ gap: 6, minWidth: 0 }}>
         <p className="mp-kicker tnum">{date}</p>

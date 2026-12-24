@@ -2,8 +2,9 @@ import { useRef } from 'react';
 import { Question } from '@phosphor-icons/react';
 import gsap from 'gsap';
 import Button from '../components/Button';
-import { poster } from '../data';
-import { duels } from '../survey';
+import { idOf, posterOf } from '../data';
+import { duelsIn } from '../survey';
+import { dotted } from '../components/Movie';
 import { useApp } from '../store';
 import StepHeader from './StepHeader';
 
@@ -12,6 +13,7 @@ export default function DuelStep({ onDone }: Readonly<{ onDone: () => void }>) {
   const { st, set, t } = useApp();
   const ref = useRef<HTMLDivElement>(null);
   const busy = useRef(false);
+  const duels = duelsIn(st.lang);
   const pair = duels[Math.min(st.duelIdx, duels.length - 1)];
 
   const advance = (winner?: string) => {
@@ -24,7 +26,7 @@ export default function DuelStep({ onDone }: Readonly<{ onDone: () => void }>) {
   const choose = (idx: number) => {
     if (busy.current) return;
     busy.current = true;
-    const winner = pair[idx].title;
+    const winner = idOf(pair[idx]);
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return advance(winner);
     // Feedback de la elección: la ganadora crece, la otra se apaga, y ambas salen
     const cards = ref.current!.querySelectorAll('.mp-poster-btn');
@@ -42,8 +44,8 @@ export default function DuelStep({ onDone }: Readonly<{ onDone: () => void }>) {
       </div>
       <div className="mp-duel" ref={ref}>
         {[0, 1].map(i => (
-          <button key={pair[i].title} data-reveal className="mp-poster-btn" onClick={() => choose(i)} aria-label={`${pair[i].title}, ${pair[i].year}, ${pair[i].director}`} style={{ order: i * 2 }}>
-            <img src={poster(pair[i])} alt="" />
+          <button key={pair[i].id} data-reveal className="mp-poster-btn" onClick={() => choose(i)} aria-label={dotted(pair[i].title, pair[i].year, pair[i].director).replaceAll(' · ', ', ')} style={{ order: i * 2 }}>
+            <img src={posterOf(pair[i])} alt="" />
           </button>
         ))}
         <span className="mp-label" style={{ order: 1 }} aria-hidden>{t.duelVs}</span>

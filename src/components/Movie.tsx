@@ -1,5 +1,5 @@
 // Piezas de película compartidas por la galería, la ficha y la lista de extras
-import { CINE, cinemaLogo, platforms, poster, type Movie, type Platform } from '../data';
+import { CINE, cinemaLogo, platforms, posterOf, type Movie, type Platform } from '../data';
 import type { Lang, Strings } from '../i18n';
 import type { Reason, Rec } from '../recommend';
 import type { Mood } from '../survey';
@@ -11,23 +11,30 @@ const genreEn: Record<string, string> = {
   'Crimen': 'Crime', 'Misterio': 'Mystery', 'Acción': 'Action', 'Aventura': 'Adventure', 'Fantasía': 'Fantasy', 'Familia': 'Family', 'Música': 'Music', 'Bélica': 'War', 'Historia': 'History',
 };
 export const genreName = (g: string, lang: Lang) => (lang === 'en' && genreEn[g]) || g;
-export const countryName = (code: string, lang: Lang) => new Intl.DisplayNames([lang], { type: 'region' }).of(code) ?? code;
-export const runtime = (min: number) => {
+// Sin dato (TMDB no lo tiene) se muestra vacío
+export const countryName = (code: string | null, lang: Lang) => (code ? new Intl.DisplayNames([lang], { type: 'region' }).of(code) ?? code : '');
+export const runtime = (min: number | null) => {
+  if (!min) return '';
   const h = Math.floor(min / 60), rest = min % 60;
   return rest ? `${h} h ${rest} min` : `${h} h`;
 };
+
+// Une datos con " · " saltando los que faltan (p. ej. año y duración cuando TMDB no tiene la duración)
+export const dotted = (...parts: (string | number | null)[]) => parts.filter(p => p !== null && p !== '').join(' · ');
 
 // Póster en su marco: marco negro fino + paspartú claro, como un póster colgado
 export function FramedPoster({ m, className = '' }: Readonly<{ m: Movie; className?: string }>) {
   return (
     <figure className={`mp-frame ${className}`}>
-      <div className="mp-frame-mat"><img src={poster(m)} alt="" width={400} height={600} draggable={false} /></div>
+      <div className="mp-frame-mat"><img src={posterOf(m)} alt="" width={400} height={600} draggable={false} /></div>
     </figure>
   );
 }
 
+// Sin nota (OMDb no la tiene o no respondió) no se muestra nada
 export function Imdb({ m }: Readonly<{ m: Movie }>) {
   const { t } = useApp();
+  if (m.imdb === null) return null;
   return <span className="mp-tag tnum" aria-label={t.imdbOf(m.imdb)}><span className="mp-imdb" aria-hidden translate="no">IMDb</span><span aria-hidden>{m.imdb}</span></span>;
 }
 

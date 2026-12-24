@@ -3,8 +3,8 @@ import { ArrowsClockwise, BookmarkSimple, ClockCounterClockwise, ShareNetwork, T
 import Button from '../components/Button';
 import CountUp from '../components/CountUp';
 import PosterGallery from '../components/PosterGallery';
-import { Imdb, Reasons, WatchOn, countryName, genreName, runtime } from '../components/Movie';
-import { poster } from '../data';
+import { Imdb, Reasons, WatchOn, countryName, dotted, genreName, runtime } from '../components/Movie';
+import { catalogIn, idOf, posterOf } from '../data';
 import { recommend, type Rec } from '../recommend';
 import { useApp } from '../store';
 
@@ -22,12 +22,15 @@ function IndexRow({ m }: Readonly<{ m: Rec }>) {
   const { st, t } = useApp();
   return (
     <li data-reveal className="mp-index-row">
-      <img className="mp-index-thumb" src={poster(m)} alt="" width={400} height={600} loading="lazy" />
+      <img className="mp-index-thumb" src={posterOf(m)} alt="" width={400} height={600} loading="lazy" />
       <div className="mp-stack" style={{ gap: 6, minWidth: 0 }}>
         <h3 className="mp-index-title">{m.title}</h3>
-        <p className="mp-label tnum">{m.year} · {runtime(m.runtime)} · {m.genres.map(g => genreName(g, st.lang)).join(', ')}</p>
-        <p className="mp-label"><span className="mp-cap">{t.directedBy}</span> {m.director} <span className="mp-cap">{t.starring}</span> {m.cast.slice(0, 2).join(', ')}</p>
-        <p className="mp-index-overview">{m.overview[st.lang]}</p>
+        <p className="mp-label tnum">{dotted(m.year, runtime(m.runtime), m.genres.map(g => genreName(g, st.lang)).join(', '))}</p>
+        <p className="mp-label">
+          {m.director && <><span className="mp-cap">{t.directedBy}</span> {m.director} </>}
+          {m.cast.length > 0 && <><span className="mp-cap">{t.starring}</span> {m.cast.slice(0, 2).join(', ')}</>}
+        </p>
+        <p className="mp-index-overview">{m.overview}</p>
         <Reasons m={m} />
       </div>
       <div className="mp-index-side">
@@ -46,10 +49,10 @@ const NUMBERS = [1, 3, 5, 8, 10];
 
 export default function Results() {
   const { st, set, go, flash, saveRun, redoSurvey, t } = useApp();
-  const ranked = recommend(st);
+  const ranked = recommend(st, catalogIn(st.lang));
   const recs = ranked.slice(0, st.numMovies);
   const extras = st.numMovies < 10 ? ranked.slice(st.numMovies, st.numMovies + MAX_EXTRAS) : [];
-  const titles = recs.map(m => m.title);
+  const titles = recs.map(idOf); // la foto que se guarda con la encuesta: ids de TMDB
 
   // Con sesión, la encuesta se guarda al llegar y se actualiza cada vez que se afina (más como esta, ya la vi, no me interesa, cuántas)
   useEffect(() => { saveRun(titles); }, [saveRun, st.uid, titles.join('|'), st.boosted, st.seen, st.disliked, st.numMovies]);
@@ -75,8 +78,10 @@ export default function Results() {
   const lead = moodList ? t.because(moodList, st.liked[0] ?? st.duelPicks[0]) : '';
   const topGenre = mostCommon(recs.flatMap(m => m.genres));
   const outside = Math.round((100 * recs.filter(m => m.country !== 'US').length) / recs.length);
-  const cine = countryName(mostCommon(recs.map(m => m.country)), st.lang);
-  const avgImdb = recs.reduce((sum, m) => sum + m.imdb, 0) / recs.length;
+  const cine = countryName(mostCommon(recs.flatMap(m => m.country ?? [])) ?? null, st.lang);
+  // La nota media solo cuenta las que tienen nota; si ninguna la tiene, no se muestra
+  const rated = recs.flatMap(m => m.imdb ?? []);
+  const avgImdb = rated.length ? rated.reduce((sum, n) => sum + n, 0) / rated.length : null;
 
   const share = () => {
     const url = location.href;
@@ -110,7 +115,7 @@ export default function Results() {
           </div>
         </div>
 
-        <PosterGallery key={recs.map(m => m.title).join('|')} movies={recs} />
+        <PosterGallery key={titles.join('|')} movies={recs} />
 
         <div className="mp-container mp-stack" style={{ gap: 72, marginTop: 88 }}>
           <div className="mp-stack" style={{ gap: 16 }}>
@@ -122,7 +127,7 @@ export default function Results() {
               </div>
               <Stat label={t.wRareza}><CountUp value={outside} suffix="%" /></Stat>
               <Stat label={t.wCine}>{cine}</Stat>
-              <Stat label={t.wNota}><CountUp value={avgImdb} decimals={1} /></Stat>
+              {avgImdb !== null && <Stat label={t.wNota}><CountUp value={avgImdb} decimals={1} /></Stat>}
             </div>
           </div>
 
@@ -132,7 +137,7 @@ export default function Results() {
                 <h2 className="mp-title">{t.moreForYou}</h2>
                 <p className="mp-label">{t.moreHint}</p>
               </div>
-              <ul className="mp-index">{extras.map(m => <IndexRow key={m.title} m={m} />)}</ul>
+              <ul className="mp-index">{extras.map(m => <IndexRow key={m.id} m={m} />)}</ul>
             </div>
           )}
 

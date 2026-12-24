@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { Check } from '@phosphor-icons/react';
-import { poster } from '../data';
+import { catalogIn, posterOf, tintOf } from '../data';
 import { recommend } from '../recommend';
 import { LOADING_MS, useApp } from '../store';
 
@@ -16,7 +16,7 @@ const stepState = (i: number, current: number) => {
 export default function Loading() {
   const { st, t } = useApp();
   // El mazo son tus primeras recomendaciones: el abanico final adelanta lo que verás en resultados
-  const deck = recommend(st).slice(0, 5);
+  const deck = recommend(st, catalogIn(st.lang)).slice(0, 5);
   const shown = Math.min(st.numMovies, deck.length);
   const [tick, setTick] = useState(0);
   const [phase, setPhase] = useState<'shuffle' | 'fan' | 'exit'>('shuffle');
@@ -46,10 +46,10 @@ export default function Loading() {
 
   return (
     <section className={`mp-screen mp-loading${phase === 'exit' ? ' exit' : ''}`}>
-      <div className="mp-aura" aria-hidden>{deck.slice(0, 3).map(m => <span key={m.title} style={{ background: m.color }} />)}</div>
+      <div className="mp-aura" aria-hidden>{deck.slice(0, 3).map(m => <span key={m.id} style={{ background: tintOf(m) }} />)}</div>
       <div className="mp-content mp-loading-inner">
         <div className={`mp-deck${shuffling ? '' : ' fanned'}`} aria-hidden>
-          {deck.map((m, i) => <img key={m.title} src={poster(m)} alt="" style={cardStyle(i)} />)}
+          {deck.map((m, i) => <img key={m.id} src={posterOf(m)} alt="" style={cardStyle(i)} />)}
         </div>
         <h1 className="mp-title" aria-live="polite">{shuffling ? t.loadingTitle : t.loadingDone(st.numMovies)}</h1>
         <ol className="mp-load-steps">

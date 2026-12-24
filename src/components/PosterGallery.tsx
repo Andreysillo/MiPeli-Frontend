@@ -2,7 +2,8 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSPropert
 import gsap from 'gsap';
 import { ArrowLeft, ArrowRight, Eye, ThumbsDown, ThumbsUp, X } from '@phosphor-icons/react';
 import Button from './Button';
-import { FramedPoster, Imdb, Reasons, WatchOn, countryName, genreName, runtime } from './Movie';
+import { FramedPoster, Imdb, Reasons, WatchOn, countryName, dotted, genreName, runtime } from './Movie';
+import { idOf, tintOf } from '../data';
 import type { Rec } from '../recommend';
 import { useApp } from '../store';
 
@@ -132,20 +133,20 @@ function Detail({ m, source, opener, onClosed, onRefine }: DetailProps) {
   }, []);
 
   return (
-    <dialog ref={dlg} className="mp-dlg" aria-labelledby="mp-dlg-title" style={{ '--tint': m.color } as CSSProperties}
+    <dialog ref={dlg} className="mp-dlg" aria-labelledby="mp-dlg-title" style={{ '--tint': tintOf(m) } as CSSProperties}
       onCancel={e => { e.preventDefault(); close(); }}>
       <div className="mp-dlg-bg" aria-hidden />
       <button className="btn btn-secondary btn-sm mp-dlg-close" onClick={close}><X size={18} aria-hidden />{t.close}</button>
       <div className="mp-dlg-inner">
         <header className="mp-dlg-head">
-          <p data-dlg className="mp-cap tnum">{m.year} · {country}</p>
+          <p data-dlg className="mp-cap tnum">{dotted(m.year, country)}</p>
           <h2 id="mp-dlg-title" className="mp-dlg-title">
             {titleWords(m.title).map(({ word, key }) => <Fragment key={key}><span className="mp-mask"><span>{word}</span></span>{' '}</Fragment>)}
           </h2>
           <span className="mp-rule" />
           <p data-dlg className="mp-credits">
-            <span className="mp-cap">{t.directedBy}</span> {m.director}
-            <span className="mp-cap">{t.starring}</span> {m.cast.join(', ')}
+            {m.director && <><span className="mp-cap">{t.directedBy}</span> {m.director}</>}
+            {m.cast.length > 0 && <><span className="mp-cap">{t.starring}</span> {m.cast.join(', ')}</>}
           </p>
           <span className="mp-rule" />
         </header>
@@ -154,14 +155,14 @@ function Detail({ m, source, opener, onClosed, onRefine }: DetailProps) {
           <div className="mp-stack" style={{ gap: 28, minWidth: 0 }}>
             <div data-dlg>
               <Rows>
-                <Row label={t.yearL}>{m.year}</Row>
-                <Row label={t.runtimeL}>{runtime(m.runtime)}</Row>
+                {m.year !== null && <Row label={t.yearL}>{m.year}</Row>}
+                {m.runtime !== null && <Row label={t.runtimeL}>{runtime(m.runtime)}</Row>}
                 <Row label={t.genresL}>{m.genres.map(g => genreName(g, st.lang)).join(', ')}</Row>
-                <Row label={t.countryL}>{country}</Row>
-                <Row label="IMDb"><Imdb m={m} /></Row>
+                {country && <Row label={t.countryL}>{country}</Row>}
+                {m.imdb !== null && <Row label="IMDb"><Imdb m={m} /></Row>}
               </Rows>
             </div>
-            <p data-dlg className="mp-dlg-overview">{m.overview[st.lang]}</p>
+            <p data-dlg className="mp-dlg-overview">{m.overview}</p>
             <div data-dlg><Reasons m={m} /></div>
             <div data-dlg className="mp-watch"><WatchOn m={m} big label={t.watchNow} /></div>
             <p data-dlg className="mp-label">{t.availability} <a href="https://www.justwatch.com" target="_blank" rel="noopener noreferrer" translate="no" style={{ color: 'inherit', textDecoration: 'underline' }}>JustWatch</a></p>
@@ -187,9 +188,10 @@ export default function PosterGallery({ movies }: Readonly<{ movies: Rec[] }>) {
 
   // Afinar desde la ficha: "más como esta" suma una pista sin sacarla de la lista; las otras dos la reemplazan por la siguiente
   const refine = (kind: Refine, mv: Rec) => {
-    if (kind === 'more') set({ boosted: st.boosted.includes(mv.title) ? st.boosted : [...st.boosted, mv.title] });
-    else if (kind === 'seen') set({ seen: [...st.seen, mv.title] });
-    else set({ disliked: [...st.disliked, mv.title] });
+    const id = idOf(mv);
+    if (kind === 'more') set({ boosted: st.boosted.includes(id) ? st.boosted : [...st.boosted, id] });
+    else if (kind === 'seen') set({ seen: [...st.seen, id] });
+    else set({ disliked: [...st.disliked, id] });
     flash({ more: t.refinedMore, seen: t.refinedSeen, no: t.refinedNo }[kind]);
   };
 
@@ -242,10 +244,10 @@ export default function PosterGallery({ movies }: Readonly<{ movies: Rec[] }>) {
   };
 
   return (
-    <div className="mp-gallery" style={{ '--tint': m.color } as CSSProperties}>
+    <div className="mp-gallery" style={{ '--tint': tintOf(m) } as CSSProperties}>
       <div ref={track} className="mp-track">
         {movies.map((mv, i) => (
-          <button key={mv.title} className={`mp-gp${i === active ? ' is-active' : ''}`} style={{ '--i': i } as CSSProperties} aria-label={t.posterOf(mv.title)}
+          <button key={mv.id} className={`mp-gp${i === active ? ' is-active' : ''}`} style={{ '--i': i } as CSSProperties} aria-label={t.posterOf(mv.title)}
             onClick={e => setOpen({ i, source: e.currentTarget, opener: e.currentTarget })} onPointerMove={tilt} onPointerLeave={untilt} onKeyDown={onPosterKey}
             onFocus={e => { if (e.currentTarget.matches(':focus-visible')) scrollToIndex(track.current!, i); }}>
             <span className="mp-in"><span className="mp-float"><span className="mp-tilt"><FramedPoster m={mv} /><Scribble /></span></span></span>
@@ -257,7 +259,7 @@ export default function PosterGallery({ movies }: Readonly<{ movies: Rec[] }>) {
         <div className="mp-spec">
           <div className="mp-stack" style={{ gap: 14, minWidth: 0 }}>
             {n > 1 && <p className="mp-cap tnum" aria-hidden>{pad(active + 1)} / {pad(n)}</p>}
-            <h2 key={m.title} className="mp-spec-title">{m.title}</h2>
+            <h2 key={m.id} className="mp-spec-title">{m.title}</h2>
             <p className="mp-label">{m.genres.map(g => genreName(g, st.lang)).join(' · ')}</p>
             <Reasons m={m} />
             <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginTop: 6 }}>
@@ -271,10 +273,10 @@ export default function PosterGallery({ movies }: Readonly<{ movies: Rec[] }>) {
             </div>
           </div>
           <Rows>
-            <Row label={t.directedBy}>{m.director}</Row>
-            <Row label={t.yearL}>{m.year} · {runtime(m.runtime)}</Row>
-            <Row label={t.starring}>{m.cast.slice(0, 3).join(', ')}</Row>
-            <Row label="IMDb"><Imdb m={m} /></Row>
+            {m.director && <Row label={t.directedBy}>{m.director}</Row>}
+            <Row label={t.yearL}>{dotted(m.year, runtime(m.runtime))}</Row>
+            {m.cast.length > 0 && <Row label={t.starring}>{m.cast.slice(0, 3).join(', ')}</Row>}
+            {m.imdb !== null && <Row label="IMDb"><Imdb m={m} /></Row>}
           </Rows>
         </div>
         <p className="mp-label" style={{ marginTop: 20 }}>{t.galleryHint(n)}</p>

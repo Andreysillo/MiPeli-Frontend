@@ -3,14 +3,16 @@
 import type { Answers } from './recommend';
 
 // Las respuestas con que se hizo (las plataformas son una preferencia de hoy y no se guardan aquí) y cuántas películas se pidieron.
-// `titles` es una foto de lo que se recomendó, para dibujar la tarjeta sin recalcular. `name` es el que le puso el usuario;
+// `titles` es una foto de lo que se recomendó (ids de TMDB; el backend la llama así), para dibujar la tarjeta sin recalcular. `name` es el que le puso el usuario;
 // sin él, la tarjeta se titula con el ánimo elegido.
 export type Run = { id: string; at: number; name?: string; titles: string[]; answers: Omit<Answers, 'ownedPlatforms'> & { numMovies: number } };
 
 export const MAX_RUNS = 30;
 export const MAX_NAME = 50;
 
-const key = (uid: string) => `mipeli:runs:${uid}`;
+// v2: desde que las películas se identifican por id de TMDB. Las de antes guardaban títulos de la demo y se descartan
+const key = (uid: string) => `mipeli:runs:v2:${uid}`;
+const legacyKey = (uid: string) => `mipeli:runs:${uid}`;
 
 // Lo guardado puede estar corrupto o venir de otra versión: lo que no tenga la forma esperada se descarta
 const isRun = (r: Partial<Run> | null): r is Run =>
@@ -18,6 +20,7 @@ const isRun = (r: Partial<Run> | null): r is Run =>
 
 export function loadRuns(uid: string): Run[] {
   try {
+    localStorage.removeItem(legacyKey(uid));
     const runs: unknown = JSON.parse(localStorage.getItem(key(uid)) || '[]');
     return Array.isArray(runs) ? runs.filter(isRun) : [];
   } catch { return []; /* storage bloqueado o corrupto */ }
