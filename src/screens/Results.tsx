@@ -31,7 +31,7 @@ function IndexRow({ m }: Readonly<{ m: Rec }>) {
           {m.director && <><span className="mp-cap">{t.directedBy}</span> {m.director} </>}
           {m.cast.length > 0 && <><span className="mp-cap">{t.starring}</span> {m.cast.slice(0, 2).join(', ')}</>}
         </p>
-        <p className="mp-index-overview">{m.overview}</p>
+        {m.overview && <p className="mp-index-overview">{m.overview}</p>}
         <Reasons m={m} />
       </div>
       <div className="mp-index-side">

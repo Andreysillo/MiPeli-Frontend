@@ -157,12 +157,12 @@ function Detail({ m, source, opener, onClosed, onRefine }: DetailProps) {
               <Rows>
                 {m.year !== null && <Row label={t.yearL}>{m.year}</Row>}
                 {m.runtime !== null && <Row label={t.runtimeL}>{runtime(m.runtime)}</Row>}
-                <Row label={t.genresL}>{m.genres.map(g => genreName(g, st.lang)).join(', ')}</Row>
+                {m.genres.length > 0 && <Row label={t.genresL}>{m.genres.map(g => genreName(g, st.lang)).join(', ')}</Row>}
                 {country && <Row label={t.countryL}>{country}</Row>}
                 {m.imdb !== null && <Row label="IMDb"><Imdb m={m} /></Row>}
               </Rows>
             </div>
-            <p data-dlg className="mp-dlg-overview">{m.overview}</p>
+            {m.overview && <p data-dlg className="mp-dlg-overview">{m.overview}</p>}
             <div data-dlg><Reasons m={m} /></div>
             <div data-dlg className="mp-watch"><WatchOn m={m} big label={t.watchNow} /></div>
             <p data-dlg className="mp-label">{t.availability} <a href="https://www.justwatch.com" target="_blank" rel="noopener noreferrer" translate="no" style={{ color: 'inherit', textDecoration: 'underline' }}>JustWatch</a></p>
@@ -274,7 +274,7 @@ export default function PosterGallery({ movies }: Readonly<{ movies: Rec[] }>) {
           </div>
           <Rows>
             {m.director && <Row label={t.directedBy}>{m.director}</Row>}
-            <Row label={t.yearL}>{dotted(m.year, runtime(m.runtime))}</Row>
+            {(m.year !== null || m.runtime !== null) && <Row label={t.yearL}>{dotted(m.year, runtime(m.runtime))}</Row>}
             {m.cast.length > 0 && <Row label={t.starring}>{m.cast.slice(0, 3).join(', ')}</Row>}
             {m.imdb !== null && <Row label="IMDb"><Imdb m={m} /></Row>}
           </Rows>

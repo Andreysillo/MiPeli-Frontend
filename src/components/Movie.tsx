@@ -60,14 +60,18 @@ function PlatformLink({ p, big }: Readonly<{ p: Platform; big?: boolean }>) {
   );
 }
 
-// Etiqueta (label={null} la oculta) + un botón por plataforma que abre su web en otra pestaña
+// Etiqueta (label={null} la oculta) + un botón por plataforma que abre su web en otra pestaña.
+// Una plataforma que esta lista no conoce (un alias nuevo del backend) se salta en vez de romper la ficha.
+// Sin ninguna (pasa con "Recomiéndame donde sea"), se dice que no está en streaming en vez de dejar la etiqueta sola.
 export function WatchOn({ m, big, label }: Readonly<{ m: Movie; big?: boolean; label?: string | null }>) {
   const { t } = useApp();
+  const known = m.platforms.filter(p => p === CINE || p in platforms);
+  if (known.length === 0) return <span className="mp-label">{t.notStreaming}</span>;
   return (
     <div className="mp-stack" style={{ gap: 10 }}>
       {label !== null && <span className="mp-label">{label ?? t.whereToWatch}</span>}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        {m.platforms.map(p => <PlatformLink key={p} p={p} big={big} />)}
+        {known.map(p => <PlatformLink key={p} p={p} big={big} />)}
       </div>
     </div>
   );
