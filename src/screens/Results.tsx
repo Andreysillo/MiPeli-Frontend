@@ -58,8 +58,9 @@ export default function Results() {
   const extras = st.numMovies < 10 ? ranked.slice(st.numMovies, st.numMovies + MAX_EXTRAS) : [];
   const titles = recs.map(idOf); // la foto que se guarda con la encuesta: ids de TMDB
 
-  // Con sesión, la encuesta se guarda al llegar y se actualiza cada vez que se afina (más como esta, ya la vi, no me interesa, cuántas)
-  useEffect(() => { saveRun(titles); }, [saveRun, st.uid, titles.join('|'), st.boosted, st.seen, st.disliked, st.numMovies]);
+  // Con sesión, la encuesta se guarda al llegar y se actualiza cada vez que se afina (más como esta, ya la vi, no me interesa, cuántas).
+  // runsStatus: quien inicia sesión desde aquí la guarda en cuanto llegan sus encuestas del backend
+  useEffect(() => { saveRun(titles); }, [saveRun, st.uid, st.runsStatus, titles.join('|'), st.boosted, st.seen, st.disliked, st.numMovies]);
   useEffect(() => { if (!candidates) set({ screen: 'loading' }); }, [candidates, set]);
   if (!candidates) return null;
 

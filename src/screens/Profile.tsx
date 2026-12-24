@@ -2,18 +2,19 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, FolderOpen, PencilSimple, Plus, SignOut, Trash } from '@phosphor-icons/react';
 import Button from '../components/Button';
 import ConfirmDialog from '../components/ConfirmDialog';
-import { demoByIds, posterOf } from '../data';
-import { MAX_NAME, type Run } from '../history';
+import { posterOf, type Movie } from '../data';
+import { MAX_NAME, knownMovies, loadMovies, type Run } from '../history';
 import { useApp } from '../store';
+import { useRemote } from '../useRemote';
 
 const MAX_THUMBS = 5;
 const askIcon = { deleteRun: Trash, openRun: FolderOpen };
 
 type Ask = { kind: keyof typeof askIcon; id: string };
-type CardProps = Readonly<{ run: Run; onOpen: () => void; onDelete: () => void; onRename: (name: string) => void }>;
+type CardProps = Readonly<{ run: Run; movies: Record<string, Movie>; onOpen: () => void; onDelete: () => void; onRename: (name: string) => void }>;
 
 // Una encuesta guardada: cuándo se hizo, su nombre (el que le puso el usuario o, si no, el ánimo elegido), una muestra de lo que salió y sus acciones
-function RunCard({ run, onOpen, onDelete, onRename }: CardProps) {
+function RunCard({ run, movies, onOpen, onDelete, onRename }: CardProps) {
   const { st, t } = useApp();
   const { answers } = run;
   const [editing, setEditing] = useState(false);
@@ -25,8 +26,8 @@ function RunCard({ run, onOpen, onDelete, onRename }: CardProps) {
   const auto = answers.moods.map(k => t.moodNames[k].name).join(' · ');
   const title = run.name || auto;
   const meta = [t.runMovies(run.titles.length), t.companyNames[answers.company], answers.maxRuntime ? t.timeOption(answers.maxRuntime) : null].filter(Boolean).join(' · ');
-  // run.titles son ids de TMDB; las que ya no estén en el catálogo se saltan
-  const thumbs = demoByIds(run.titles.slice(0, MAX_THUMBS), st.lang);
+  // run.titles son ids de TMDB; mientras llegan sus datos (o si TMDB ya no la tiene) esa miniatura no se dibuja
+  const thumbs = run.titles.slice(0, MAX_THUMBS).flatMap(id => movies[id] ?? []);
 
   // Al abrir el campo se selecciona el nombre actual; al cerrarlo el foco vuelve al lápiz (que se dibuja de nuevo)
   useEffect(() => {
@@ -74,9 +75,46 @@ function RunCard({ run, onOpen, onDelete, onRename }: CardProps) {
   );
 }
 
+type ListProps = Readonly<{
+  movies: Record<string, Movie>; onOpen: (id: string) => void; onDelete: (id: string) => void; onRename: (id: string, name: string) => void; onRetry: () => void;
+}>;
+
+// La lista según lo que se sabe: cargando, falló (con reintentar), vacía o las tarjetas
+function RunList({ movies, onOpen, onDelete, onRename, onRetry }: ListProps) {
+  const { st, t } = useApp();
+  if (st.runsStatus === 'loading' || st.runsStatus === 'idle') return <p className="mp-label" role="status">{t.runsLoading}</p>;
+  if (st.runsStatus === 'failed') {
+    return (
+      <div className="mp-card mp-stack" style={{ padding: 24, gap: 12, alignItems: 'flex-start' }}>
+        <p className="mp-h3" role="alert">{t.runsFailed}</p>
+        <Button variant="secondary" size="sm" onClick={onRetry}>{t.retry}</Button>
+      </div>
+    );
+  }
+  if (st.runs.length === 0) {
+    return (
+      <div data-reveal className="mp-card mp-stack" style={{ padding: 24, gap: 12, alignItems: 'flex-start' }}>
+        <p className="mp-h3">{t.runsEmpty}</p>
+        <p className="mp-label">{t.runsEmptyHint}</p>
+      </div>
+    );
+  }
+  return (
+    <ul className="mp-runs">
+      {st.runs.map(run => (
+        <RunCard key={run.id} run={run} movies={movies} onOpen={() => onOpen(run.id)} onDelete={() => onDelete(run.id)} onRename={name => onRename(run.id, name)} />
+      ))}
+    </ul>
+  );
+}
+
 // Mi perfil: las encuestas guardadas de la cuenta (para volver a ver sus recomendaciones) y cerrar sesión
 export default function Profile() {
-  const { st, set, go, startSurvey, openRun, deleteRun, renameRun, t } = useApp();
+  const { st, set, go, startSurvey, openRun, deleteRun, renameRun, retryRuns, t } = useApp();
+  // Las miniaturas de todas las tarjetas, en una sola tanda (GET /movies); si fallan, las tarjetas salen sin ellas
+  const thumbIds = [...new Set(st.runs.flatMap(r => r.titles.slice(0, MAX_THUMBS)))];
+  const thumbs = useRemote(() => loadMovies(thumbIds, st.lang), `${st.lang}:${thumbIds.join(',')}`, () => knownMovies(thumbIds, st.lang));
+  const movies = thumbs.data ?? {};
   const [ask, setAsk] = useState<Ask | null>(null);
   const who = st.user || null;
   const modal = ask && { ...t.runConfirm[ask.kind], Icon: askIcon[ask.kind] };
@@ -139,18 +177,7 @@ export default function Profile() {
             <h2 className="mp-h3">{t.myRuns}</h2>
             <p className="mp-label">{t.runsHint}</p>
           </div>
-          {st.runs.length > 0 ? (
-            <ul className="mp-runs">
-              {st.runs.map(run => (
-                <RunCard key={run.id} run={run} onOpen={() => open(run.id)} onDelete={() => setAsk({ kind: 'deleteRun', id: run.id })} onRename={name => renameRun(run.id, name)} />
-              ))}
-            </ul>
-          ) : (
-            <div data-reveal className="mp-card mp-stack" style={{ padding: 24, gap: 12, alignItems: 'flex-start' }}>
-              <p className="mp-h3">{t.runsEmpty}</p>
-              <p className="mp-label">{t.runsEmptyHint}</p>
-            </div>
-          )}
+          <RunList movies={movies} onOpen={open} onDelete={id => setAsk({ kind: 'deleteRun', id })} onRename={renameRun} onRetry={retryRuns} />
         </div>
 
         <div data-reveal className="mp-card mp-stack" style={{ padding: 24, gap: 12, alignItems: 'flex-start' }}>

@@ -3,7 +3,7 @@ import { L, type Lang } from './i18n';
 import { CINE, platforms, type Movie, type Platform } from './data';
 import { avoidOptions, buildSteps, type Company, type Mood, type Step } from './survey';
 import { authEnabled, firstName, onUserChange } from './auth';
-import { MAX_NAME, MAX_RUNS, loadRuns, storeRuns, type Run } from './history';
+import { MAX_NAME, MAX_RUNS, deleteRemote, fetchRuns, loadMovies, renameRemote, saveRemote, type Run } from './history';
 
 export type Screen = 'welcome' | 'login' | 'quest' | 'loading' | 'results' | 'profile' | 'faq' | 'contacto';
 export type Confirm = 'signout' | 'restart' | 'redo'; // aviso abierto antes de una acción que no se deshace
@@ -21,8 +21,9 @@ export type State = {
   picked: Record<string, Movie>;
   useful: 'up' | 'down' | null;
   questSteps: Step[]; qi: number; duelIdx: number; questActive: boolean;
-  // Encuestas guardadas de la cuenta (history.ts) y la que se está viendo (null: todavía sin guardar)
-  runs: Run[]; runId: string | null;
+  // Encuestas guardadas de la cuenta (history.ts, en el backend) y la que se está viendo (null: todavía sin guardar).
+  // runsStatus: idle sin sesión; mientras no estén 'ready' no se guarda nada, para no pisar las del backend
+  runs: Run[]; runId: string | null; runsStatus: 'idle' | 'loading' | 'ready' | 'failed';
   returnTo: Screen | null; // adónde volver tras iniciar sesión, p. ej. los resultados de un invitado que quiere guardarlos
   toast: string | null;
   confirm: Confirm | null;
@@ -63,7 +64,7 @@ function initialState(): State {
     useful: saved.useful || null,
     picked: {},
     ...blankSurvey(),
-    runs: [], returnTo: null,
+    runs: [], runsStatus: 'idle', returnTo: null,
     toast: null, confirm: null,
   };
 }
@@ -82,22 +83,6 @@ export function useStore() {
   // Repite la encuesta con las mismas respuestas desde la primera pregunta; la anterior sigue guardada tal como quedó
   const redoSurvey = useCallback(() => setSt(s => ({ ...s, qi: 0, duelIdx: 0, duelPicks: [], screen: 'quest', questActive: true, runId: null })), []);
 
-  // Con sesión, la encuesta que se ve se guarda al llegar y se actualiza cada vez que se afina; sin runId es una nueva
-  const saveRun = useCallback((titles: string[]) => setSt(s => {
-    if (!s.uid || titles.length === 0) return s;
-    const prev = s.runs.find(r => r.id === s.runId);
-    const run: Run = { id: prev?.id ?? crypto.randomUUID(), at: prev?.at ?? Date.now(), name: prev?.name, titles, answers: answersOf(s) };
-    return { ...s, runId: run.id, runs: prev ? s.runs.map(r => (r.id === run.id ? run : r)) : [run, ...s.runs].slice(0, MAX_RUNS) };
-  }), []);
-  // Reabre una encuesta guardada: restaura sus respuestas y muestra los resultados (se recalculan con las plataformas de hoy)
-  const openRun = useCallback((id: string) => setSt(s => {
-    const run = s.runs.find(r => r.id === id);
-    return run ? { ...s, ...run.answers, runId: id, questActive: false, screen: 'results' } : s;
-  }), []);
-  const deleteRun = useCallback((id: string) => setSt(s => ({ ...s, runs: s.runs.filter(r => r.id !== id), runId: s.runId === id ? null : s.runId })), []);
-  // Le pone nombre a una encuesta guardada; vacío (o sin cambios) vuelve al título automático
-  const renameRun = useCallback((id: string, name: string) => setSt(s => ({ ...s, runs: s.runs.map(r => (r.id === id ? { ...r, name: name.trim().slice(0, MAX_NAME) || undefined } : r)) })), []);
-
   const toastTimer = useRef<number>(undefined);
   const flash = useCallback((toast: string) => {
     clearTimeout(toastTimer.current);
@@ -105,18 +90,60 @@ export function useStore() {
     toastTimer.current = window.setTimeout(() => set({ toast: null }), 2400);
   }, [set]);
 
+  // Las acciones sobre encuestas guardadas cambian la lista aquí y luego se mandan al backend (la ref da el estado de este render).
+  // Si el backend falla, se avisa: lo de la pantalla sigue, pero no quedó guardado.
+  const live = useRef(st);
+  live.current = st;
+  const failed = useCallback((e: unknown) => { console.error(e); flash(L[live.current.lang].runSaveFailed); }, [flash]);
+
+  // Con sesión, la encuesta que se ve se guarda al llegar y se actualiza cada vez que se afina; sin runId es una nueva
+  const saveRun = useCallback((titles: string[]) => {
+    const s = live.current;
+    if (!s.uid || s.runsStatus !== 'ready' || titles.length === 0) return;
+    const prev = s.runs.find(r => r.id === s.runId);
+    const run: Run = { id: prev?.id ?? crypto.randomUUID(), at: prev?.at ?? Date.now(), name: prev?.name, titles, answers: answersOf(s) };
+    setSt(x => ({ ...x, runId: run.id, runs: prev ? x.runs.map(r => (r.id === run.id ? run : r)) : [run, ...x.runs].slice(0, MAX_RUNS) }));
+    saveRemote(run).catch(failed);
+  }, [failed]);
+  // Reabre una encuesta guardada: restaura sus respuestas y muestra los resultados (se recalculan con las plataformas de hoy).
+  // Sus elegidas se piden aparte (las razones "Parecida a…" necesitan su título); mientras, los resultados ya pueden salir
+  const openRun = useCallback((id: string) => {
+    const run = live.current.runs.find(r => r.id === id);
+    if (!run) return;
+    setSt(s => ({ ...s, ...run.answers, runId: id, questActive: false, screen: 'results' }));
+    loadMovies([...run.answers.liked, ...run.answers.duelPicks], live.current.lang)
+      .then(found => setSt(s => ({ ...s, picked: { ...s.picked, ...found } })), () => { /* sin títulos no hay "Parecida a…", el resto sí */ });
+  }, []);
+  const deleteRun = useCallback((id: string) => {
+    setSt(s => ({ ...s, runs: s.runs.filter(r => r.id !== id), runId: s.runId === id ? null : s.runId }));
+    deleteRemote(id).catch(failed);
+  }, [failed]);
+  // Le pone nombre a una encuesta guardada; vacío (o sin cambios) vuelve al título automático
+  const renameRun = useCallback((id: string, name: string) => {
+    const clean = name.trim().slice(0, MAX_NAME);
+    setSt(s => ({ ...s, runs: s.runs.map(r => (r.id === id ? { ...r, name: clean || undefined } : r)) }));
+    renameRemote(id, clean).catch(failed);
+  }, [failed]);
+
+  // Trae las encuestas de la cuenta; si la sesión cambió mientras tanto, la respuesta se ignora
+  const loadRuns = useCallback((uid: string) => {
+    set({ runsStatus: 'loading' });
+    fetchRuns().then(
+      runs => setSt(s => (s.uid === uid ? { ...s, runs, runsStatus: 'ready' } : s)),
+      e => { console.error(e); setSt(s => (s.uid === uid ? { ...s, runsStatus: 'failed' } : s)); },
+    );
+  }, [set]);
+  const retryRuns = useCallback(() => { if (live.current.uid) loadRuns(live.current.uid); }, [loadRuns]);
+
   useEffect(() => {
     try { localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(PERSISTED.map(k => [k, st[k]])))); } catch { /* sin storage: no se guarda */ }
   }, [st]);
 
-  // Cada cuenta guarda sus encuestas en este navegador (history.ts); sin sesión no se guarda nada
-  useEffect(() => { if (st.uid) storeRuns(st.uid, st.runs); }, [st.uid, st.runs]);
-
-  // Firebase avisa al iniciar o cerrar sesión, y al recargar si ya había una sesión abierta.
-  // uid y encuestas cambian juntos: así el efecto de arriba nunca guarda una lista vacía encima de la real.
-  useEffect(() => onUserChange(u => set({
-    loggedIn: !!u, user: u ? firstName(u) : '', email: u?.email ?? '', uid: u?.uid ?? '', runs: u ? loadRuns(u.uid) : [], authReady: true,
-  })), [set]);
+  // Firebase avisa al iniciar o cerrar sesión, y al recargar si ya había una sesión abierta. Con sesión se traen sus encuestas
+  useEffect(() => onUserChange(u => {
+    set({ loggedIn: !!u, user: u ? firstName(u) : '', email: u?.email ?? '', uid: u?.uid ?? '', runs: [], runsStatus: 'idle', authReady: true });
+    if (u) loadRuns(u.uid);
+  }), [set, loadRuns]);
 
   useEffect(() => {
     const onHash = () => { const s = routes[location.hash]; if (s) go(s); };
@@ -131,7 +158,7 @@ export function useStore() {
   }, [st.screen]);
 
   const t = L[st.lang];
-  return { st, set, go, startSurvey, enterSurvey, redoSurvey, saveRun, openRun, deleteRun, renameRun, flash, t, name: st.loggedIn && st.user ? st.user : t.guestName };
+  return { st, set, go, startSurvey, enterSurvey, redoSurvey, saveRun, openRun, deleteRun, renameRun, retryRuns, flash, t, name: st.loggedIn && st.user ? st.user : t.guestName };
 }
 
 export type Store = ReturnType<typeof useStore>;

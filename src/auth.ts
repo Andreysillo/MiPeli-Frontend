@@ -5,7 +5,7 @@ import {
 } from 'firebase/auth';
 
 // Inicio de sesión con Google y con correo y contraseña vía Firebase Authentication. No depende del backend: Firebase guarda la sesión en el navegador.
-// Cuando exista el backend, el frontend le enviará user.getIdToken() y él lo verificará con Firebase Admin.
+// Para las encuestas guardadas, el frontend le manda al backend el ID token (idToken) y él lo verifica con Firebase Admin.
 const config = {
   apiKey: process.env.FIREBASE_API_KEY,
   authDomain: process.env.FIREBASE_AUTH_DOMAIN,
@@ -29,6 +29,8 @@ export function resetPassword(email: string, lang: string) {
   return sendPasswordResetEmail(auth, email);
 }
 export const signOutUser = () => (auth ? signOut(auth) : Promise.resolve());
+// Firebase lo renueva solo cuando está por vencer
+export const idToken = () => auth?.currentUser?.getIdToken() ?? Promise.reject(new Error('Sin sesión'));
 export const onUserChange = (cb: (user: User | null) => void) => (auth ? onAuthStateChanged(auth, cb) : () => {});
 
 // Crea la cuenta y le pone nombre (Firebase no lo pide al registrar). Devuelve el usuario ya con su nombre.
