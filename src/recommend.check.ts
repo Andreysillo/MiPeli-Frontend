@@ -1,13 +1,28 @@
-// Comprobación rápida del recomendador con el catálogo de demo: `npm run check`. Falla con un error si alguna regla deja de cumplirse.
-import { catalogIn, idOf, type Movie } from './data';
+// Comprobación rápida del recomendador con candidatas de muestra: `npm run check`. Falla con un error si alguna regla deja de cumplirse.
+import { idOf, type Movie, type Platform } from './data';
 import { recommend, type Answers } from './recommend';
 
-const catalog = catalogIn('es');
+// Candidatas de muestra con la forma que entrega POST /recommend (datos reales de TMDB, recortados a lo que usa el puntaje)
+const mk = (id: number, title: string, director: string, year: number, runtime: number, genres: string[], platforms: Platform[], imdb: number, cast: string[] = []): Movie =>
+  ({ id, title, director, year, runtime, genres, platforms, imdb, cast, country: 'US', overview: '', poster: null, viaAnchors: [] });
+const catalog: Movie[] = [
+  mk(496243, 'Parasite', 'Bong Joon-ho', 2019, 132, ['Comedia', 'Thriller', 'Drama'], ['Netflix', 'Prime Video'], 8.5, ['Song Kang-ho']),
+  mk(30018, 'Mother', 'Bong Joon-ho', 2009, 128, ['Drama', 'Crimen', 'Misterio', 'Thriller'], ['Mubi'], 7.8),
+  mk(670, 'Oldboy', 'Park Chan-wook', 2003, 120, ['Thriller', 'Drama', 'Misterio'], ['Mubi', 'Prime Video'], 8.3),
+  mk(807, 'Seven', 'David Fincher', 1995, 127, ['Crimen', 'Misterio', 'Thriller'], ['Cine', 'Netflix'], 8.6),
+  mk(64690, 'Drive', 'Nicolas Winding Refn', 2011, 100, ['Drama', 'Thriller', 'Crimen'], ['Prime Video'], 7.8),
+  mk(493922, 'Hereditary', 'Ari Aster', 2018, 127, ['Terror', 'Misterio', 'Thriller'], ['HBO Max'], 7.3),
+  mk(8363, 'Superbad', 'Greg Mottola', 2007, 113, ['Comedia'], ['Netflix'], 7.6),
+  mk(354912, 'Coco', 'Lee Unkrich', 2017, 105, ['Animación', 'Comedia', 'Familia'], ['Disney+'], 8.4),
+  mk(843, 'In the Mood for Love', 'Wong Kar-wai', 2000, 98, ['Drama', 'Romance'], ['Mubi'], 8.1),
+  mk(157336, 'Interstellar', 'Christopher Nolan', 2014, 169, ['Aventura', 'Drama', 'Ciencia ficción'], ['Cine', 'Paramount+'], 8.7),
+  mk(666277, 'Past Lives', 'Celine Song', 2023, 106, ['Drama', 'Romance'], ['Cine'], 7.8),
+];
 const base: Answers = { moods: ['tension'], maxRuntime: null, company: 'solo', avoid: [], duelPicks: [], liked: [], boosted: [], disliked: [], seen: [], ownedPlatforms: [] };
 const ok = (cond: boolean, msg: string) => { if (!cond) throw new Error(`recommend: ${msg}`); };
 const ids = (a: Partial<Answers>) => recommend({ ...base, ...a }, catalog).map(idOf);
 const byId = (id: string) => catalog.find(m => idOf(m) === id)!;
-// Ids de TMDB de las películas de demo que se usan abajo
+// Ids de TMDB de las candidatas que se usan abajo
 const OLDBOY = '670', SEVEN = '807', PARASITE = '496243', DRIVE = '64690', MOTHER = '30018', PAST_LIVES = '666277';
 
 ok(ids({}).length === catalog.length, 'sin filtros salen todas');

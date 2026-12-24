@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Check, X } from '@phosphor-icons/react';
-import { demoByIds, idOf, posterOf, type Movie } from '../data';
+import { idOf, posterOf, type Movie } from '../data';
 import { isAbort } from '../api';
 import Button from '../components/Button';
 import { MAX_FAVORITES, MIN_QUERY, SEARCH_DELAY_MS, loadSuggestions, readySuggestions, searchMovies } from '../survey';
@@ -25,9 +25,9 @@ export default function FavoritesStep() {
   const suggestions = useRemote(() => loadSuggestions(st.lang), st.lang, () => readySuggestions(st.lang));
   const full = st.liked.length >= MAX_FAVORITES;
   const matches = results.filter(m => !st.liked.includes(idOf(m)));
-  // Los chips de las elegidas. ponytail: una favorita de una encuesta reabierta que no está en la demo no tiene chip
+  // Los chips de las elegidas
   // hasta que Mi perfil traiga las películas del backend por id
-  const chosen = st.liked.flatMap(id => st.picked[id] ?? demoByIds([id], st.lang));
+  const chosen = st.liked.flatMap(id => st.picked[id] ?? []); // sin datos todavía (se reabrió una encuesta y no llegaron) no se dibuja
 
   // Busca 300 ms después de la última tecla y cancela la búsqueda anterior: así no se pisan resultados viejos
   useEffect(() => {
