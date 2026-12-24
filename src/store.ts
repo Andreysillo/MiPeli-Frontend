@@ -45,7 +45,6 @@ const answersOf = (s: State): Run['answers'] => ({
 });
 
 const KEY = 'mipeli:v1';
-export const LOADING_MS = 4600;
 const routes: Record<string, Screen> = { '#home': 'welcome', '#faq': 'faq', '#contacto': 'contacto', '#perfil': 'profile' };
 // La sesión (loggedIn, user) no se guarda aquí: la restaura Firebase
 const PERSISTED = ['numMovies', 'useful', 'lang', 'avoid', 'ownedPlatforms'] as const;
@@ -118,13 +117,6 @@ export function useStore() {
   useEffect(() => onUserChange(u => set({
     loggedIn: !!u, user: u ? firstName(u) : '', email: u?.email ?? '', uid: u?.uid ?? '', runs: u ? loadRuns(u.uid) : [], authReady: true,
   })), [set]);
-
-  // La pantalla de carga es simulada: pasa sola a resultados
-  useEffect(() => {
-    if (st.screen !== 'loading') return;
-    const id = setTimeout(() => go('results'), LOADING_MS);
-    return () => clearTimeout(id);
-  }, [st.screen, go]);
 
   useEffect(() => {
     const onHash = () => { const s = routes[location.hash]; if (s) go(s); };

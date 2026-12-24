@@ -432,11 +432,13 @@ span.mp-platform { pointer-events: none; }
 .mp-loading.exit .mp-loading-inner { opacity: 0; transform: scale(1.06); filter: blur(12px); }
 .mp-loading.exit .mp-aura { opacity: 0; }
 .mp-deck { --card-w: clamp(118px, 28vw, 150px); --fan-step: clamp(46px, 11vw, 74px); position: relative; width: var(--card-w); aspect-ratio: 2 / 3; margin-bottom: 44px; }
-.mp-deck img {
-  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 14px; border: 1px solid var(--border-strong);
+/* Cada carta es un hueco boca abajo hasta que llega su póster */
+.mp-deck-card {
+  position: absolute; inset: 0; overflow: hidden; border-radius: 14px; border: 1px solid var(--border-strong); background: #1f1f2e;
   box-shadow: 0 24px 50px -18px rgba(0, 0, 0, .8); transition: transform .5s var(--ease-out), filter .5s ease, opacity .4s ease;
 }
-.mp-deck.fanned img { transition: transform .75s cubic-bezier(.34, 1.4, .64, 1), filter .4s ease, opacity .4s ease; filter: none; }
+.mp-deck-card img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.mp-deck.fanned .mp-deck-card { transition: transform .75s cubic-bezier(.34, 1.4, .64, 1), filter .4s ease, opacity .4s ease; filter: none; }
 .mp-load-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; text-align: left; }
 .mp-load-steps li { display: flex; align-items: center; gap: 10px; color: var(--text-subtle); font-size: .9375rem; transition: color .3s ease; }
 .mp-load-steps li.active { color: var(--text); }

@@ -29,6 +29,8 @@ function affinity(m: Movie, a: Movie) {
 
 // Sin nota de IMDb, una película cuenta como una del montón (ni la premia ni la hunde)
 const NO_RATING = 6.5;
+// TMDB la recomienda a partir de esa elegida (viaAnchors): pesa como tener mucho en común
+const VIA_ANCHOR = 1;
 
 // `movies`: las candidatas y las películas elegidas que se conozcan (las anclas se buscan aquí por id)
 export function recommend(a: Answers, movies: Movie[]): Rec[] {
@@ -41,7 +43,8 @@ export function recommend(a: Answers, movies: Movie[]): Rec[] {
   const banned = new Set([...a.avoid, ...rules.ban]);
 
   const rank = (m: Movie) => {
-    const hits = anchors.filter(x => x.m.id !== m.id).map(({ m: other, w }) => ({ other, w, s: w * affinity(m, other) }));
+    const hits = anchors.filter(x => x.m.id !== m.id)
+      .map(({ m: other, w }) => ({ other, w, s: w * (affinity(m, other) + (m.viaAnchors.includes(other.id) ? VIA_ANCHOR : 0)) }));
     const best = hits.reduce<(typeof hits)[number] | undefined>((top, h) => (!top || h.s > top.s ? h : top), undefined);
     const taste = Math.min(4, hits.reduce((n, h) => n + h.s, 0));
     const own = m.platforms.filter(p => a.ownedPlatforms.includes(p));

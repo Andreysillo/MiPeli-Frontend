@@ -5,6 +5,7 @@ import { Alien, Camera, Compass, Couch, Eye, Ghost, Heart, Smiley, type Icon } f
 import { api } from './api';
 import { fromSearch, type Movie, type Platform, type SearchResult } from './data';
 import type { Lang } from './i18n';
+import type { Answers } from './recommend';
 
 export type Step = 'mood' | 'context' | 'duel' | 'favorites' | 'platforms';
 export type Mood = 'laugh' | 'tension' | 'feel' | 'mind' | 'epic' | 'scare' | 'cozy' | 'real';
@@ -48,14 +49,15 @@ export const buildSteps = (): Step[] => ['platforms', 'mood', 'context', 'duel',
 // Los duelos (cuatro pares curados con contrastes de tono, época y estilo) y las sugerencias para tocar si no se les ocurre
 // una favorita. Las listas viven en el backend (app/catalog.py). Se piden una vez por idioma (la encuesta las pide al abrir,
 // antes de llegar al paso) y lo ya recibido se lee sin esperar; si falla, se olvida para que "Reintentar" pida de nuevo.
+// ponytail: las respuestas quedan en memoria toda la sesión (unos KB por idioma o encuesta); un tope si algún día crecen
 const pending = new Map<string, Promise<unknown>>();
 const ready = new Map<string, unknown>();
-function once<T>(path: string): Promise<T> {
-  let p = pending.get(path) as Promise<T> | undefined;
+function once<T>(key: string, fetch: () => Promise<T> = () => api<T>(key)): Promise<T> {
+  let p = pending.get(key) as Promise<T> | undefined;
   if (!p) {
-    p = api<T>(path);
-    pending.set(path, p);
-    p.then(data => ready.set(path, data), () => pending.delete(path));
+    p = fetch();
+    pending.set(key, p);
+    p.then(data => ready.set(key, data), () => pending.delete(key));
   }
   return p;
 }
@@ -65,6 +67,21 @@ export const loadDuels = (lang: Lang) => once<[Movie, Movie][]>(duelsPath(lang))
 export const loadSuggestions = (lang: Lang) => once<Movie[]>(suggestionsPath(lang));
 export const readyDuels = (lang: Lang) => ready.get(duelsPath(lang)) as [Movie, Movie][] | undefined;
 export const readySuggestions = (lang: Lang) => ready.get(suggestionsPath(lang)) as Movie[] | undefined;
+
+// Las candidatas de la recomendación (POST /recommend): el backend las filtra y recommend.ts las ordena.
+// La clave es lo que cambia qué candidatas hay: afinar (más como esta, ya la vi, no me interesa, cuántas) no vuelve a pedir,
+// recommend.ts reordena las mismas; cambiar el idioma o los filtros sí. boosted no se manda: el backend sacaría esa película.
+type Ask = Answers & { lang: Lang; numMovies: number };
+export const candidatesKey = (s: Ask) => JSON.stringify([s.lang, s.moods, s.maxRuntime, s.company, s.avoid, s.duelPicks, s.liked, s.ownedPlatforms]);
+export const loadCandidates = (s: Ask) => once<Movie[]>(candidatesKey(s), () => api<Movie[]>('/recommend', {
+  method: 'POST',
+  body: {
+    answers: { moods: s.moods, maxRuntime: s.maxRuntime, company: s.company, avoid: s.avoid, duelPicks: s.duelPicks, liked: s.liked,
+      boosted: [], disliked: s.disliked, seen: s.seen, numMovies: s.numMovies },
+    ownedPlatforms: s.ownedPlatforms, lang: s.lang,
+  },
+}));
+export const readyCandidates = (s: Ask) => ready.get(candidatesKey(s)) as Movie[] | undefined;
 
 // Búsqueda de títulos en TMDB a través del backend (hasta 8, en español y en inglés). Quien llama la cancela con `signal`
 // cuando se sigue escribiendo, y espera SEARCH_DELAY_MS tras la última tecla para no llegar al límite de 60 por minuto.

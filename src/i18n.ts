@@ -113,6 +113,8 @@ const es = {
   next: 'Siguiente', skip: 'Omitir', seeResult: 'Ver mis resultados', back: 'Atrás',
 
   loadingTitle: 'Calculando tu perfil…', loadingDone: (n: number) => (n === 1 ? 'Listo, encontramos tu película' : `Listo, encontramos ${n} películas`), loadingSteps: ['Analizando tus respuestas', 'Buscando películas parecidas', 'Comprobando dónde verlas'],
+  wakingUp: 'Despertando el servidor: puede tardar hasta un minuto.', recFailed: 'No pudimos traer tus recomendaciones', recFailedHint: 'Revisa tu conexión y vuelve a intentarlo.',
+  recRate: (s: number) => `Hubo muchas búsquedas seguidas. Vuelve a intentarlo en ${s} segundos.`,
 
   tonightKick: 'Tu película para esta noche', yourMovies: (n: number) => `Tus ${n} películas para esta noche`,
   because: (list: string, liked?: string) => {
@@ -278,6 +280,8 @@ const en: Strings = {
   next: 'Next', skip: 'Skip', seeResult: 'See my results', back: 'Back',
 
   loadingTitle: 'Computing your profile…', loadingDone: (n: number) => (n === 1 ? 'Done, we found your movie' : `Done, we found ${n} movies`), loadingSteps: ['Analyzing your answers', 'Finding similar movies', 'Checking where to watch'],
+  wakingUp: 'Waking up the server: this can take up to a minute.', recFailed: 'We couldn’t get your recommendations', recFailedHint: 'Check your connection and try again.',
+  recRate: (s: number) => `Too many searches in a row. Try again in ${s} seconds.`,
 
   tonightKick: 'Your movie for tonight', yourMovies: (n: number) => `Your ${n} movies for tonight`,
   because: (list: string, liked?: string) => {

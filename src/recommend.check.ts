@@ -33,4 +33,9 @@ const unknown: Movie = { ...byId(SEVEN), id: 1, imdb: null, runtime: null, direc
 const withUnknown = recommend({ ...base, maxRuntime: 100, liked: [SEVEN] }, [...catalog, unknown]).find(m => m.id === 1)!;
 ok(withUnknown.flags.length === 0 && !withUnknown.reasons.some(r => r.kind === 'director'), 'sin duración, nota ni director no se marca ni se inventa una razón');
 
+// Dos películas iguales: la que TMDB recomienda a partir de la favorita (viaAnchors) sube y lo explica
+const twin = (id: number, viaAnchors: number[]): Movie => ({ ...byId(DRIVE), id, viaAnchors });
+const via = recommend({ ...base, liked: [PARASITE] }, [byId(PARASITE), twin(2, []), twin(3, [Number(PARASITE)])]);
+ok(via[0].id === 3 && via[0].reasons[0]?.kind === 'liked' && via[0].reasons[0].ref === byId(PARASITE).title, 'la recomendada desde una favorita sube y lo dice');
+
 console.log('recommend: ok');

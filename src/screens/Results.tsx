@@ -4,9 +4,10 @@ import Button from '../components/Button';
 import CountUp from '../components/CountUp';
 import PosterGallery from '../components/PosterGallery';
 import { Imdb, Reasons, WatchOn, countryName, dotted, genreName, runtime } from '../components/Movie';
-import { catalogIn, idOf, posterOf } from '../data';
+import { idOf, posterOf } from '../data';
 import { recommend, type Rec } from '../recommend';
 import { useApp } from '../store';
+import { readyCandidates } from '../survey';
 
 // Extra en formato índice: compacto, sin animación de ficha, pero con lo necesario para decidir
 function Stat({ label, children }: Readonly<{ label: string; children: ReactNode }>) {
@@ -49,13 +50,18 @@ const NUMBERS = [1, 3, 5, 8, 10];
 
 export default function Results() {
   const { st, set, go, flash, saveRun, redoSurvey, t } = useApp();
-  const ranked = recommend(st, catalogIn(st.lang));
+  // Las candidatas las trajo la pantalla de carga. Si faltan (cambió el idioma o un filtro, o se reabrió una encuesta
+  // guardada), se vuelve a ella para pedirlas; afinar no cambia la clave y reordena aquí mismo, sin llamar al backend.
+  const candidates = readyCandidates(st);
+  const ranked = candidates ? recommend(st, [...candidates, ...Object.values(st.picked)]) : [];
   const recs = ranked.slice(0, st.numMovies);
   const extras = st.numMovies < 10 ? ranked.slice(st.numMovies, st.numMovies + MAX_EXTRAS) : [];
   const titles = recs.map(idOf); // la foto que se guarda con la encuesta: ids de TMDB
 
   // Con sesión, la encuesta se guarda al llegar y se actualiza cada vez que se afina (más como esta, ya la vi, no me interesa, cuántas)
   useEffect(() => { saveRun(titles); }, [saveRun, st.uid, titles.join('|'), st.boosted, st.seen, st.disliked, st.numMovies]);
+  useEffect(() => { if (!candidates) set({ screen: 'loading' }); }, [candidates, set]);
+  if (!candidates) return null;
 
   // Los filtros dejaron la lista vacía: se ofrece quitarlos en lugar de mostrar una pantalla rota
   if (recs.length === 0) {
@@ -75,7 +81,8 @@ export default function Results() {
 
   // Lo que explica la selección: el ánimo que eligió y, si hay, una película que marcó
   const moodList = new Intl.ListFormat(st.lang, { style: 'long', type: 'conjunction' }).format(st.moods.map(k => t.moodNames[k].name.toLowerCase()));
-  const lead = moodList ? t.because(moodList, st.liked[0] ?? st.duelPicks[0]) : '';
+  const anchor = st.liked[0] ?? st.duelPicks[0];
+  const lead = moodList ? t.because(moodList, anchor && st.picked[anchor]?.title) : '';
   const topGenre = mostCommon(recs.flatMap(m => m.genres));
   const outside = Math.round((100 * recs.filter(m => m.country !== 'US').length) / recs.length);
   const cine = countryName(mostCommon(recs.flatMap(m => m.country ?? [])) ?? null, st.lang);
