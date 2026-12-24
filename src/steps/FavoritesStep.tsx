@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react';
 import { Check, X } from '@phosphor-icons/react';
 import { demoByIds, idOf, posterOf, type Movie } from '../data';
 import { isAbort } from '../api';
-import { MAX_FAVORITES, MIN_QUERY, SEARCH_DELAY_MS, searchMovies, suggestionsIn } from '../survey';
+import Button from '../components/Button';
+import { MAX_FAVORITES, MIN_QUERY, SEARCH_DELAY_MS, loadSuggestions, readySuggestions, searchMovies } from '../survey';
+import { useRemote } from '../useRemote';
 import { dotted } from '../components/Movie';
 import { useApp } from '../store';
 import StepHeader from './StepHeader';
@@ -11,6 +13,8 @@ type Search = 'idle' | 'loading' | 'done' | 'error';
 
 // La lista de resultados es diminuta: el póster de 92 px de ancho de TMDB basta (el de reemplazo se queda igual)
 const thumbOf = (m: Movie) => posterOf(m).replace('/t/p/w500/', '/t/p/w92/');
+// Huecos que se ven mientras llegan las sugerencias
+const WAITING = [1, 2, 3, 4, 5, 6];
 
 // Paso 4: hasta tres películas que ama (las que pesan más en el resultado). Buscador de TMDB (vía backend) y sugerencias para tocar.
 export default function FavoritesStep() {
@@ -18,6 +22,7 @@ export default function FavoritesStep() {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Movie[]>([]);
   const [status, setStatus] = useState<Search>('idle');
+  const suggestions = useRemote(() => loadSuggestions(st.lang), st.lang, () => readySuggestions(st.lang));
   const full = st.liked.length >= MAX_FAVORITES;
   const matches = results.filter(m => !st.liked.includes(idOf(m)));
   // Los chips de las elegidas. ponytail: una favorita de una encuesta reabierta que no está en la demo no tiene chip
@@ -86,8 +91,16 @@ export default function FavoritesStep() {
 
         <div data-reveal className="mp-stack" style={{ gap: 12 }}>
           <span className="mp-kicker">{t.orTap}</span>
+          {suggestions.failed && (
+            <p className="mp-label" style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+              {t.suggestionsFailed}<Button variant="secondary" size="sm" onClick={suggestions.retry}>{t.retry}</Button>
+            </p>
+          )}
+          {!suggestions.data && !suggestions.failed && (
+            <div className="mp-sugs" aria-busy="true">{WAITING.map(n => <span key={n} className="mp-skel" />)}</div>
+          )}
           <div className="mp-sugs">
-            {suggestionsIn(st.lang).map(m => (
+            {suggestions.data?.map(m => (
               <button key={m.id} className="mp-poster-btn mp-sug" aria-pressed={st.liked.includes(idOf(m))} aria-label={m.title}
                 disabled={full && !st.liked.includes(idOf(m))} onClick={() => toggle(m)}>
                 <img src={posterOf(m)} alt="" />

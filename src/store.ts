@@ -17,7 +17,7 @@ export type State = {
   // Respuestas de la encuesta (ver survey.ts). avoid y ownedPlatforms son preferencias estables y se guardan; el resto es de esta noche
   moods: Mood[]; maxRuntime: number | null; company: Company; avoid: string[];
   duelPicks: string[]; liked: string[]; boosted: string[]; disliked: string[]; seen: string[]; ownedPlatforms: Platform[];
-  // Las películas que se eligieron como favoritas, por id: los chips y las razones necesitan su título y póster
+  // Las películas elegidas (favoritas y ganadoras de los duelos), por id: los chips y las razones necesitan su título y datos
   picked: Record<string, Movie>;
   useful: 'up' | 'down' | null;
   questSteps: Step[]; qi: number; duelIdx: number; questActive: boolean;

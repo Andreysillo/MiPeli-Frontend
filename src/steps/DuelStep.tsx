@@ -2,31 +2,64 @@ import { useRef } from 'react';
 import { Question } from '@phosphor-icons/react';
 import gsap from 'gsap';
 import Button from '../components/Button';
-import { idOf, posterOf } from '../data';
-import { duelsIn } from '../survey';
+import { idOf, posterOf, type Movie } from '../data';
+import { loadDuels, readyDuels } from '../survey';
 import { dotted } from '../components/Movie';
+import { useRemote } from '../useRemote';
 import { useApp } from '../store';
 import StepHeader from './StepHeader';
 
 // Paso 3: cuatro duelos de pósters, la señal más fuerte de la encuesta. La ganadora suma a duelPicks; "No conozco ninguna" no suma nada.
+// Los pares vienen del backend: mientras llegan se ven dos pósters vacíos; si fallan, se puede reintentar o saltar el paso.
 export default function DuelStep({ onDone }: Readonly<{ onDone: () => void }>) {
+  const { st, t } = useApp();
+  const { data: duels, failed, retry } = useRemote(() => loadDuels(st.lang), st.lang, () => readyDuels(st.lang));
+
+  // Sin pares (el backend omite los que no pudo traer) es lo mismo que un error: no hay nada que elegir
+  if (failed || duels?.length === 0) {
+    return (
+      <>
+        <StepHeader title={t.duelQ} hint={t.duelsFailed} />
+        <div data-reveal className="mp-duel-skip" style={{ gap: 10 }}>
+          <Button variant="secondary" onClick={retry}>{t.retry}</Button>
+          <Button variant="secondary" onClick={onDone}>{t.skipDuels}</Button>
+        </div>
+      </>
+    );
+  }
+  if (!duels) {
+    return (
+      <>
+        <StepHeader title={t.duelQ} hint={t.duelHint} />
+        <div className="mp-duel mp-duel-wait" aria-busy="true">
+          <span className="mp-skel" /><span className="mp-label" aria-hidden>{t.duelVs}</span><span className="mp-skel" />
+        </div>
+      </>
+    );
+  }
+  return <Duels duels={duels} onDone={onDone} />;
+}
+
+function Duels({ duels, onDone }: Readonly<{ duels: [Movie, Movie][]; onDone: () => void }>) {
   const { st, set, t } = useApp();
   const ref = useRef<HTMLDivElement>(null);
   const busy = useRef(false);
-  const duels = duelsIn(st.lang);
   const pair = duels[Math.min(st.duelIdx, duels.length - 1)];
 
-  const advance = (winner?: string) => {
+  // La ganadora se guarda también en picked: la recomendación necesita sus datos para compararla con las candidatas
+  const advance = (winner?: Movie) => {
     busy.current = false;
-    const duelPicks = winner && !st.duelPicks.includes(winner) ? [...st.duelPicks, winner] : st.duelPicks;
-    if (st.duelIdx < duels.length - 1) set({ duelPicks, duelIdx: st.duelIdx + 1 });
-    else { set({ duelPicks }); onDone(); }
+    const id = winner && idOf(winner);
+    const duelPicks = id && !st.duelPicks.includes(id) ? [...st.duelPicks, id] : st.duelPicks;
+    const picked = winner ? { ...st.picked, [idOf(winner)]: winner } : st.picked;
+    if (st.duelIdx < duels.length - 1) set({ duelPicks, picked, duelIdx: st.duelIdx + 1 });
+    else { set({ duelPicks, picked }); onDone(); }
   };
 
   const choose = (idx: number) => {
     if (busy.current) return;
     busy.current = true;
-    const winner = idOf(pair[idx]);
+    const winner = pair[idx];
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return advance(winner);
     // Feedback de la elección: la ganadora crece, la otra se apaga, y ambas salen
     const cards = ref.current!.querySelectorAll('.mp-poster-btn');

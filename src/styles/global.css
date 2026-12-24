@@ -239,6 +239,10 @@ html:has(.lp) { scroll-padding-top: calc(var(--header-h) + 8px); }
 .mp-poster-btn { padding: 0; border: 1px solid var(--border); border-radius: var(--radius-poster); overflow: hidden; cursor: pointer; background: #1f1f2e; transition: transform .25s var(--ease-out), border-color .2s ease, box-shadow .25s ease; }
 .mp-poster-btn:hover { transform: translateY(-4px); border-color: var(--text); box-shadow: 0 24px 50px -20px rgba(0, 0, 0, .8); }
 .mp-poster-btn img { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; }
+/* Hueco de un póster que todavía no llega del backend */
+.mp-skel { display: block; aspect-ratio: 2 / 3; border-radius: var(--radius-poster); border: 1px solid var(--border); background: #1f1f2e; animation: mp-pulse 1.4s ease-in-out infinite alternate; }
+@keyframes mp-pulse { to { background: #2a2a3d; } }
+@media (prefers-reduced-motion: reduce) { .mp-skel { animation: none; } }
 .drift-wall__badge { color: var(--on-light) !important; }
 
 /* ---------- Pantallas ---------- */

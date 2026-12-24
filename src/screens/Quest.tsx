@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { ArrowCounterClockwise, ArrowLeft, ArrowRight } from '@phosphor-icons/react';
 import Ambient from '../components/Ambient';
 import Button from '../components/Button';
@@ -7,7 +8,7 @@ import DuelStep from '../steps/DuelStep';
 import FavoritesStep from '../steps/FavoritesStep';
 import MoodStep from '../steps/MoodStep';
 import PlatformsStep from '../steps/PlatformsStep';
-import { buildSteps, type Step } from '../survey';
+import { buildSteps, loadDuels, loadSuggestions, type Step } from '../survey';
 import { useApp } from '../store';
 
 const stepClass = (i: number, current: number) => {
@@ -46,6 +47,9 @@ export default function Quest() {
   const qi = Math.min(st.qi, steps.length - 1);
   const kind = steps[qi];
   const isLast = qi >= steps.length - 1;
+  // Pide los duelos y las sugerencias al abrir la encuesta: llegan mientras contesta los primeros pasos (y despiertan a la API).
+  // Si fallan, cada paso lo vuelve a intentar y ofrece reintentar
+  useEffect(() => { loadDuels(st.lang).catch(() => {}); loadSuggestions(st.lang).catch(() => {}); }, [st.lang]);
   const next = () => set(isLast ? { screen: 'loading', questActive: false } : { qi: qi + 1 });
   // El ánimo es la única pregunta obligatoria; en las opcionales sin respuesta el botón dice "Omitir"
   let nextLabel = t.next;
