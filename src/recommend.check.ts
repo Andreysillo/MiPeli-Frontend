@@ -9,14 +9,14 @@ const catalog: Movie[] = [
   mk(496243, 'Parasite', 'Bong Joon-ho', 2019, 132, ['Comedia', 'Thriller', 'Drama'], ['Netflix', 'Prime Video'], 8.5, ['Song Kang-ho']),
   mk(30018, 'Mother', 'Bong Joon-ho', 2009, 128, ['Drama', 'Crimen', 'Misterio', 'Thriller'], ['Mubi'], 7.8),
   mk(670, 'Oldboy', 'Park Chan-wook', 2003, 120, ['Thriller', 'Drama', 'Misterio'], ['Mubi', 'Prime Video'], 8.3),
-  mk(807, 'Seven', 'David Fincher', 1995, 127, ['Crimen', 'Misterio', 'Thriller'], ['Cine', 'Netflix'], 8.6),
+  mk(807, 'Seven', 'David Fincher', 1995, 127, ['Crimen', 'Misterio', 'Thriller'], ['Netflix'], 8.6),
   mk(64690, 'Drive', 'Nicolas Winding Refn', 2011, 100, ['Drama', 'Thriller', 'Crimen'], ['Prime Video'], 7.8),
   mk(493922, 'Hereditary', 'Ari Aster', 2018, 127, ['Terror', 'Misterio', 'Thriller'], ['HBO Max'], 7.3),
   mk(8363, 'Superbad', 'Greg Mottola', 2007, 113, ['Comedia'], ['Netflix'], 7.6),
   mk(354912, 'Coco', 'Lee Unkrich', 2017, 105, ['Animación', 'Comedia', 'Familia'], ['Disney+'], 8.4),
   mk(843, 'In the Mood for Love', 'Wong Kar-wai', 2000, 98, ['Drama', 'Romance'], ['Mubi'], 8.1),
-  mk(157336, 'Interstellar', 'Christopher Nolan', 2014, 169, ['Aventura', 'Drama', 'Ciencia ficción'], ['Cine', 'Paramount+'], 8.7),
-  mk(666277, 'Past Lives', 'Celine Song', 2023, 106, ['Drama', 'Romance'], ['Cine'], 7.8),
+  mk(157336, 'Interstellar', 'Christopher Nolan', 2014, 169, ['Aventura', 'Drama', 'Ciencia ficción'], ['Paramount+'], 8.7),
+  mk(666277, 'Past Lives', 'Celine Song', 2023, 106, ['Drama', 'Romance'], [], 7.8),
 ];
 const base: Answers = { moods: ['tension'], maxRuntime: null, company: 'solo', avoid: [], duelPicks: [], liked: [], boosted: [], disliked: [], seen: [], ownedPlatforms: [] };
 const ok = (cond: boolean, msg: string) => { if (!cond) throw new Error(`recommend: ${msg}`); };
@@ -35,11 +35,8 @@ ok(ids({ company: 'family' }).every(id => !byId(id).genres.some(g => ['Terror', 
 const mubi = recommend({ ...base, ownedPlatforms: ['Mubi'] }, catalog);
 const firstOff = mubi.findIndex(m => m.flags.includes('offPlatform'));
 ok(mubi[0].platforms.includes('Mubi') && mubi.slice(0, firstOff).every(m => m.platforms.includes('Mubi')), 'las de tus plataformas van primero');
-ok(mubi.find(m => idOf(m) === PAST_LIVES)!.flags.includes('offPlatform'), 'lo que solo está en cines sale marcado si no eliges Cine');
+ok(mubi.find(m => idOf(m) === PAST_LIVES)!.flags.includes('offPlatform'), 'lo que no está en streaming sale marcado si elegiste plataformas');
 
-const cine = recommend({ ...base, ownedPlatforms: ['Cine'] }, catalog);
-const firstOffCine = cine.findIndex(m => m.flags.includes('offPlatform'));
-ok(cine.slice(0, firstOffCine).every(m => m.platforms.includes('Cine')) && cine[0].reasons.some(r => r.kind === 'cinema'), 'las que están en cines van primero y lo dicen');
 ok(recommend({ ...base, maxRuntime: 100 }, catalog).filter(m => m.flags.includes('overRuntime')).every(m => m.runtime !== null && m.runtime > 100), 'la marca de duración solo va en las que se pasan');
 ok(recommend({ ...base, liked: [PARASITE] }, catalog).find(m => idOf(m) === MOTHER)!.reasons[0]?.kind === 'director', 'mismo director explica la recomendación');
 

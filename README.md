@@ -4,7 +4,7 @@
 
 ### A movie recommender that asks you questions instead of making you search.
 
-Answer a one-minute survey and find out what to watch tonight and where: on streaming in Costa Rica or, if it's showing, in a cinema.
+Answer a one-minute survey and find out what to watch tonight and on which streaming platform in Costa Rica.
 
 <br>
 
@@ -27,7 +27,6 @@ This repo is the **frontend**. The backend (FastAPI, on Render) lives in [MiPeli
 
 - ~1 minute survey: platforms, mood, context (time, who with, what to avoid), poster duels and up to 3 favorites with search. It opens by asking where you want to watch.
 - Results in a gallery of framed posters, with director, cast, IMDb rating, platforms and buttons to fine-tune (more like this, already seen, not interested).
-- "In theaters" as one more platform, next to the streaming ones.
 - Sign in with Google, email and password, or as a guest.
 - **My profile**: each survey of an account is saved automatically on the backend and can be renamed, reopened or deleted from any device. Guests save nothing.
 - Spanish and English, dark and accessible interface, animations that respect `prefers-reduced-motion`.
@@ -37,7 +36,7 @@ This repo is the **frontend**. The backend (FastAPI, on Render) lives in [MiPeli
 1. **Landing** (`Welcome`): informational page. Its only entry point is at the bottom: "Let's go!" or, with an open session, "Continue as …".
 2. **Login**: Google, email and password (sign up, reset) or guest, over the poster wall.
 3. **Survey** (`Quest`): platforms (with "Recommend me anywhere"), mood, context, 4 duels and favorites. Each signal is detailed in [docs/recomendacion.md](docs/recomendacion.md).
-4. **Loading** (`Loading`, waits for `POST /recommend`) and **Results** (`Results`). Fine-tuning reorders the same candidates without calling the backend again; changing the language or a filter fetches new ones. The number of movies is changed right there; platforms are only chosen at the start of the survey. Cinemas have no link or showtimes: TMDB doesn't provide them.
+4. **Loading** (`Loading`, waits for `POST /recommend`) and **Results** (`Results`). Fine-tuning reorders the same candidates without calling the backend again; changing the language or a filter fetches new ones. The number of movies is changed right there; platforms are only chosen at the start of the survey.
 5. **My profile** (`Profile`, `#perfil`, signed-in only): saved surveys and sign out. Repeating the survey, starting over, deleting a saved one and opening one while another is half-done all ask for confirmation.
 
 FAQ and Contact are separate screens (`#faq`, `#contacto`). All text lives in `src/i18n.ts` in Spanish and English; any new text must carry both versions.
@@ -111,13 +110,12 @@ npm run smoke      # after the build: serves dist/ with the vercel.json headers 
 - **Headers** (`vercel.json`): restrictive CSP (`default-src 'self'`; only Google/Firebase for sign-in, the API in `connect-src` and TMDB posters in `img-src`), `nosniff`, `frame-ancestors 'none'`, `Referrer-Policy` and `Permissions-Policy`. `Cross-Origin-Opener-Policy: same-origin` is not used because it breaks the Google popup. All styling lives in CSS (no injected `<style>`); inline `style` is allowed only as an attribute. If the API or the image host changes, update the CSP; `npm run smoke` warns if something gets blocked.
 - **No cookies or CSRF:** the session is Firebase's (IndexedDB) and the backend receives `Authorization: Bearer`. Passwords are stored by Firebase; repeated attempts are rate-limited by Firebase (`auth/too-many-requests`).
 - **Backend:** validates everything with Pydantic, takes the `uid` only from the verified token, rate-limits the public endpoints by IP (429 with `Retry-After`, which the frontend reads to say how long to wait) and only allows CORS from the app's domains. Details in its README.
-- **Dependencies:** `npm audit` flags high vulnerabilities in `@grpc/grpc-js` via Firestore (a dependency of `firebase` that the app doesn't import); review when updating Firebase.
 
 ## Status and to-do
 
 - Done: the whole interface, real sign-in (Firebase) and the backend connection: search, duels and suggestions, recommendations (`POST /recommend`, ranked in `src/recommend.ts`) and saved surveys (`/surveys`, `/movies`).
-- Cinema comes from the Costa Rica showtimes in TMDB, which can miss small releases; its coverage is still to be measured (the "Cine" section of `docs/recomendacion.md`).
-- Pending: Firebase 13 (Dependabot PR) and the TasteDive test described in `docs/recomendacion.md`.
+- "In theaters" was removed: TMDB found only 2 of the 11 movies showing in Costa Rica (measurement and what it would take to bring it back in the "Cine" section of `docs/recomendacion.md`).
+- Pending: the TasteDive test described in `docs/recomendacion.md`.
 - Privacy: the app uses no cookies (verified in the browser) and has no analytics. If analytics, ads or third-party content are added, a consent notice is needed before loading them, along with updating `privacyPoints` and the FAQ.
 - The Firebase API key is restricted to the app's domains in Google Cloud: a new domain (or a preview URL) must be added there as well as in Firebase's authorized domains.
 
@@ -134,7 +132,7 @@ src/
   auth.ts             Firebase Authentication: Google, email/password, reset, sign out, session listener
   words.ts            splitWords: words with stable keys (animated headlines)
   useGoogleSignIn.ts  Google button hook (loading state and notices), shared by Welcome and Login
-  assets/             MiPeli logos (frontend and backend) and, in platforms/, those of the streaming platforms and cinema (PNG/JPG, esbuild copies them with a hash to dist/)
+  assets/             MiPeli logos (frontend and backend) and, in platforms/, those of the streaming platforms (PNG/JPG, esbuild copies them with a hash to dist/)
   store.ts            global state (screen, answers, session, saved surveys, localStorage persistence, #hash routes)
   api.ts              backend client: timeout for Render's cold start, 429/network/http errors (api.check.ts tests it)
   useRemote.ts        hook to load something from the backend with loading, error and retry

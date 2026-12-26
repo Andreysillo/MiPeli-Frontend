@@ -1,6 +1,6 @@
 // Piezas de película compartidas por la galería, la ficha y la lista de extras
-import { CINE, cinemaLogo, platforms, posterOf, type Movie, type Platform } from '../data';
-import type { Lang, Strings } from '../i18n';
+import { platforms, posterOf, type Movie, type Platform } from '../data';
+import type { Lang } from '../i18n';
 import type { Reason, Rec } from '../recommend';
 import type { Mood } from '../survey';
 import { useApp } from '../store';
@@ -38,22 +38,16 @@ export function Imdb({ m }: Readonly<{ m: Movie }>) {
   return <span className="mp-tag tnum" aria-label={t.imdbOf(m.imdb)}><span className="mp-imdb" aria-hidden translate="no">IMDb</span><span aria-hidden>{m.imdb}</span></span>;
 }
 
-// Nombre que se muestra de una plataforma; el cine tiene el suyo, traducido
-export const platformName = (p: Platform, t: Strings) => (p === CINE ? t.inTheaters : p);
-
-// Logo de una plataforma o del cine, al alto que fije el contexto (.mp-platform-logo). El del cine va de fondo para poder acercarlo (ver .mp-cine)
+// Logo de una plataforma, al alto que fije el contexto (.mp-platform-logo)
 export function PlatformLogo({ p }: Readonly<{ p: Platform }>) {
-  if (p === CINE) return <span className="mp-platform-logo mp-cine" style={{ backgroundImage: `url("${cinemaLogo}")` }} aria-hidden />;
   return <img className="mp-platform-logo" src={platforms[p].logo} alt="" height={38} draggable={false} />;
 }
 
-// Botón de plataforma: logo en su baldosa + nombre. El cine no lleva enlace: solo dice "En cines"
+// Botón de plataforma: logo en su baldosa + nombre
 function PlatformLink({ p, big }: Readonly<{ p: Platform; big?: boolean }>) {
   const { t } = useApp();
-  const cls = `mp-platform${big ? ' big' : ''}`;
-  if (p === CINE) return <span className={cls}><PlatformLogo p={p} />{t.inTheaters}</span>;
   return (
-    <a href={platforms[p].url} target="_blank" rel="noopener noreferrer" aria-label={t.openIn(p)} className={cls} translate="no">
+    <a href={platforms[p].url} target="_blank" rel="noopener noreferrer" aria-label={t.openIn(p)} className={`mp-platform${big ? ' big' : ''}`} translate="no">
       <PlatformLogo p={p} />
       {p}
     </a>
@@ -65,7 +59,7 @@ function PlatformLink({ p, big }: Readonly<{ p: Platform; big?: boolean }>) {
 // Sin ninguna (pasa con "Recomiéndame donde sea"), se dice que no está en streaming en vez de dejar la etiqueta sola.
 export function WatchOn({ m, big, label }: Readonly<{ m: Movie; big?: boolean; label?: string | null }>) {
   const { t } = useApp();
-  const known = m.platforms.filter(p => p === CINE || p in platforms);
+  const known = m.platforms.filter(p => p in platforms);
   if (known.length === 0) return <span className="mp-label">{t.notStreaming}</span>;
   return (
     <div className="mp-stack" style={{ gap: 10 }}>
@@ -82,7 +76,6 @@ export function Reasons({ m }: Readonly<{ m: Rec }>) {
   const { t } = useApp();
   const label = (r: Reason) => {
     if (r.kind === 'mood') return t.moodNames[r.ref as Mood].name;
-    if (r.kind === 'cinema') return t.inTheaters;
     return r.ref;
   };
   return (

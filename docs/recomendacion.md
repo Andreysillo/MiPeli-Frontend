@@ -23,9 +23,9 @@ Al pasar el límite responde `429` con `Retry-After` (expuesto por CORS): el fro
 
 | Dato | Vence a las |
 |---|---|
-| Detalle de la película (reparto, director, póster, fechas de estreno, títulos y sinopsis en es y en) | 30 días |
+| Detalle de la película (reparto, director, póster, títulos y sinopsis en es y en) | 30 días |
 | Nota de IMDb (OMDb) | 14 días |
-| Plataformas de cada película en CR, lista de proveedores y cartelera | 12 h |
+| Plataformas de cada película en CR y lista de proveedores | 12 h |
 | Recomendaciones por ancla, `discover` y búsquedas | 12 h |
 | Cruces nombre → id de TasteDive (si se agrega) | 30 días |
 
@@ -43,7 +43,7 @@ Al pasar el límite responde `429` con `Retry-After` (expuesto por CORS): el fro
 | `liked[]` | Favoritas escritas o tocadas (máx. 3) | Paso 4 | Anclas de peso 1 |
 | `boosted[]` | "Más como esta" desde los resultados | Afinar | Anclas de peso 0,8; la película sigue en la lista |
 | `seen[]`, `disliked[]` | "Ya la vi", "No me interesa" | Afinar | Se excluyen |
-| `ownedPlatforms[]` | Plataformas del usuario y, si va al cine, `Cine` (se guardan). Vacía = "Recomiéndame donde sea" | Paso 1 | `watch_region=CR`, `with_watch_providers` (ids separados por `\|`) y `with_watch_monetization_types=flatrate`. `Cine` no es un proveedor de TMDB: ver la sección 7 |
+| `ownedPlatforms[]` | Plataformas de streaming del usuario (se guardan). Vacía = "Recomiéndame donde sea" | Paso 1 | `watch_region=CR`, `with_watch_providers` (ids separados por `\|`) y `with_watch_monetization_types=flatrate` |
 
 Las películas se identifican por id de TMDB: `liked`, `duelPicks`, `boosted`, `seen` y `disliked` son listas de ids **como texto** (`"496243"`), los mismos que devuelven `/search` y `/survey/*`.
 
@@ -58,16 +58,15 @@ Las películas se identifican por id de TMDB: `liked`, `duelPicks`, `boosted`, `
 - `title` y `overview` en el idioma pedido; `director` une a todos los directores ("Joel Coen y Ethan Coen").
 - `genres`: siempre los nombres en español de `src/data.tsx`; el frontend los traduce como hoy.
 - `imdbId` e `imdb` (nota de IMDb o `null` si OMDb no la tiene o está caído).
-- `platforms`: nombres de `src/data.tsx`, con `'Cine'` primero si está en cartelera en CR (sección 7).
+- `platforms`: nombres de `src/data.tsx` de las plataformas de streaming donde está en CR.
 - `viaAnchors`: ids de las anclas que la recomendaron, para la razón `liked`.
 
 El backend ya aplica los filtros duros: excluye anclas, vistas y descartadas, quita los géneros evitados o prohibidos por la compañía, y deja fuera lo que dura más que `maxRuntime` o no está en las plataformas elegidas. Por eso, con backend, `flags` casi nunca se va a activar.
 
 El frontend las puntúa y las ordena (`recommend.ts`); de ahí salen `Rec` = `Movie` más:
 
-- `reasons`: hasta 2 de `{ kind: 'director' | 'liked' | 'mood' | 'platform' | 'cinema', ref }`. `ref` es el título de la película ancla, la clave del mood o el nombre de la plataforma; `cinema` se dibuja como "En cines" y no necesita `ref`. Se muestra antes que el mood porque solo caben 2 razones.
-- `flags`: `offPlatform` (no está en las plataformas del usuario, cine incluido) y `overRuntime` (dura más de `maxRuntime`).
-- `platforms`: nombres de plataforma donde está; si está en cartelera, incluye `'Cine'` (sección 7).
+- `reasons`: hasta 2 de `{ kind: 'director' | 'liked' | 'mood' | 'platform', ref }`. `ref` es el título de la película ancla, la clave del mood o el nombre de la plataforma.
+- `flags`: `offPlatform` (no está en las plataformas del usuario) y `overRuntime` (dura más de `maxRuntime`).
 
 Orden: primero las que cumplen todas las restricciones (sin `flags`), cada grupo por puntaje. Las que incumplen solo salen si no alcanzan las que sí cumplen, y siempre marcadas.
 
@@ -81,7 +80,7 @@ Además: los duelos (4 pares con contraste de tono, época y estilo), las sugere
    - `GET /3/movie/{id}/recommendations` de cada ancla (máx. 5 anclas; una ancla pesa más si es favorita). Una película recomendada desde varias anclas puntúa más (cuenta de coincidencias).
    - `GET /3/discover/movie` con los filtros de arriba más un piso de calidad (`vote_count.gte` ≈ 300 y `vote_average.gte` ≈ 6,3), 1 o 2 páginas, `sort_by=popularity.desc` o `vote_average.desc`.
    - `/similar` solo como relleno: según la comunidad usa géneros y keywords y es más ruidoso (no es una garantía oficial; validar con pruebas).
-2. **Detalle** de las primeras 60, 8 a la vez: `GET /3/movie/{id}?append_to_response=credits,release_dates,translations` (30 días en caché) y `watch/providers` aparte (12 h). Las plataformas se revisan antes del detalle, para no pedirlo de lo que se va a descartar.
+2. **Detalle** de las primeras 60, 8 a la vez: `GET /3/movie/{id}?append_to_response=credits,translations` (30 días en caché) y `watch/providers` aparte (12 h). Las plataformas se revisan antes del detalle, para no pedirlo de lo que se va a descartar.
 3. **Puntaje** (en `recommend.ts`): nota/10 (6,5 si no tiene), + 1,6 por cada género del mood (máx. 2), + afinidad con las anclas (género Jaccard × 1,5, mismo director +1,5, reparto compartido +0,5, época ±8 años +0,3, +1 si TMDB la recomendó desde esa ancla según `viaAnchors`; tope 4), + 0,5 por género que suma la compañía. Con keywords y reparto reales, la afinidad mejora (Jaccard de keywords).
 4. **Diversidad**: evitar 5 películas del mismo director o saga (reordenar con MMR).
 5. **Respuesta**: las N pedidas más unos extras, con `reasons` y `flags`, y la nota de IMDb solo de las que se devuelven (OMDb por `imdb_id`).
@@ -121,24 +120,25 @@ Además: los duelos (4 pares con contraste de tono, época y estilo), las sugere
 | `duels`, `suggestions` en `src/survey.ts` | `loadDuels` y `loadSuggestions`: `GET /survey/duels` y `GET /survey/suggestions` |
 | `catalog` en `src/data.tsx` | Eliminado. El póster es la imagen de TMDB (`posterOf` dibuja uno de reemplazo si falta) y la portada usa una lista fija de pósters (`showcase`) |
 | `npm run check` sobre `catalog` | Sigue (el puntaje está en el frontend), con candidatas de muestra propias. Los filtros tienen pruebas en el backend |
-| Marcas `'Cine'` en `catalog` | Las calcula el backend con TMDB (sección 7) |
+| Marcas `'Cine'` en `catalog` | Eliminadas: TMDB no sirve para saber qué está en cartelera en CR (sección 7) |
 | `loadRuns` y `storeRuns` (localStorage) en `src/history.ts` | `fetchRuns`, `saveRemote`, `renameRemote` y `deleteRemote` sobre `/surveys` (sección 8) |
 
-## 7. Cine (películas en salas)
+## 7. Cine: se quitó
 
-**Qué ve el usuario:** si una película está en cines, `platforms` la incluye como `'Cine'` (primero de la lista). El usuario puede marcar "En cines" junto a sus plataformas: lo que está en cartelera cuenta como suyo y sale con la razón `cinema`; si no lo marca y pidió plataformas, sale al final y marcada `offPlatform`, como cualquier título fuera de sus plataformas. La ficha dice solo "En cines": no hay enlace ni horarios.
+MiPeli tuvo "En cines" como una plataforma más: el backend marcaba `'Cine'` en las películas con estreno de tipo 2 o 3 (limitado o en cines) para `CR` en los últimos 45 días según TMDB (`discover/movie?region=CR&with_release_type=2|3` y `release_dates`). Antes de depender de eso se comparó con la cartelera real, y se quitó de la app y del backend.
 
-**Cómo saberlo con TMDB** (según la documentación de `discover/movie`, `now_playing` y `release_dates`):
-- **Candidatas en cartelera:** `GET /3/discover/movie?region=CR&with_release_type=2|3&release_date.gte={hoy − 45 días}&release_date.lte={hoy}` más los filtros de la encuesta (géneros, duración, nota mínima). Con `region`, `release_date.*` usa la fecha de estreno de ese país; `with_release_type` 2 es estreno limitado y 3 estreno general (1 premiere o festival, 4 digital, 5 físico, 6 TV). `GET /3/movie/now_playing?region=CR` es lo mismo con una ventana automática y sin filtros.
-- **Marcar `Cine` en una película que ya es candidata** (por ejemplo, llegó por `/recommendations`): `GET /3/movie/{id}/release_dates`, buscar en `CR` una fecha de tipo 2 o 3 dentro de la ventana.
-- **Estrenos exclusivos:** sin proveedor `flatrate`, `free` ni `ads` en `watch/providers` de CR y con estreno en la ventana ⇒ solo en cines. No hace falta otra marca: `platforms` queda `['Cine']`.
-- **Reestrenos:** salen solo si TMDB tiene para CR una fecha de tipo 2 o 3 dentro de la ventana (por ejemplo, un reestreno de aniversario). Son datos que carga la comunidad y en países pequeños pueden faltar.
+**Medición del 25 de diciembre de 2026.** Se leyeron Cinépolis, CCM, Nova y Cine Magaly; Cinemark no se dejó leer. Había 11 películas en cartelera, sin contar preventas: 8 en las cadenas grandes y 3 de autor en Magaly.
 
-**Qué no da TMDB:** horarios, salas ni cadena (Cinépolis, Cinemark…). Si más adelante se quiere, se agrega un enlace a la cartelera de la cadena por país; sin scraping.
+| Regla | Encuentra de las 11 | Marca en total | De esas, no vistas en ninguna cartelera |
+|---|---|---|---|
+| Estreno en CR, 45 días (la que se usaba) | 2 (18 %) | 7 | 5 |
+| CR, o estreno en 2 de MX/GT/PA/US, 60 días | 8 (73 %) | 38 | 30 |
+| CR o Guatemala, 60 días | 8 | 47 | 39 |
+| CR o México, 60 días | 8 | 129 | 121 |
 
-**Antes de depender de esto:** con la key, comparar durante dos semanas `now_playing?region=CR` contra la cartelera real de las cadenas. Si cubre menos de ~70 % de los títulos, completar con otra fuente de cartelera local o probar con una región vecina.
+**Por qué no alcanza:** TMDB casi no tiene fechas de estreno para Costa Rica. Avengers: Doomsday, Hechizo, Ebenezer o Amanecer en la cosecha tienen fecha en México, Guatemala, Panamá y Estados Unidos, pero no en CR. Usar países vecinos sube la cobertura, pero marca "En cines" en unas 3 de cada 4 películas que no están en cartelera, y un "En cines" falso es peor que no decir nada. Con 18 % no se llegaba al mínimo de ~70 % que se había fijado, y otra semana de medición no lo cambia: faltan los datos, no es cuestión de fechas.
 
-**Caché:** la lista de cartelera, 12 h (cambia cada semana); las `release_dates` llegan con el detalle de la película (30 días) y la ventana de 45 días se calcula en cada pedido. **Atribución:** las fechas de estreno son datos de TMDB (aviso ya en Contacto); JustWatch aplica solo al streaming.
+**Para volver a ponerlo** hace falta una fuente de cartelera de Costa Rica que cubra a las cadenas grandes, con permiso de uso y sin scraping. Con esa fuente, se vuelve a medir con la misma tabla antes de mostrar la marca. Una preferencia `Cine` guardada en el navegador se descarta al cargar (`store.ts`), y el backend ignora `Cine` si un cliente viejo lo manda.
 
 ## 8. Encuestas guardadas (Mi perfil)
 

@@ -389,10 +389,6 @@ html:has(dialog[open]) { overflow: hidden; }
 .mp-platform-logo { height: 32px; width: auto; flex: none; border-radius: 9px; }
 .mp-platform.big { height: 52px; font-size: .9375rem; padding-right: 20px; }
 .mp-platform.big .mp-platform-logo { height: 38px; border-radius: 11px; }
-/* El logo del cine trae mucho margen blanco: va de fondo y se acerca para que el icono se lea al tamaño de los demás.
-   Como no es un enlace, su baldosa no reacciona al cursor */
-.mp-cine { display: inline-block; aspect-ratio: 1; background: #fff center / 170% no-repeat; }
-span.mp-platform { pointer-events: none; }
 /* Insignia de IMDb: amarillo de marca con texto oscuro (contraste > 10:1) */
 .mp-imdb { background: #f5c518; color: #000; font-weight: 800; font-size: .6875rem; letter-spacing: .02em; padding: 2px 5px; border-radius: 4px; }
 
@@ -601,7 +597,6 @@ span.mp-platform { pointer-events: none; }
 .mp-peek-card[data-on='true'] { opacity: 1; scale: 1; }
 .mp-peek-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .2s ease; }
 .mp-peek-card img[data-on='true'] { opacity: 1; }
-.mp-peek-card img[data-cine='true'] { scale: 1.7; }
 @media (prefers-reduced-motion: reduce) { .mp-peek-card, .mp-peek-card img { transition: none; } }
 
 /* Resultados: por qué sale cada película y botones para afinar */

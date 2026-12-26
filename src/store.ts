@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { L, type Lang } from './i18n';
-import { CINE, platforms, type Movie, type Platform } from './data';
+import { platforms, type Movie, type Platform } from './data';
 import { avoidOptions, buildSteps, type Company, type Mood, type Step } from './survey';
 import { authEnabled, firstName, onUserChange } from './auth';
 import { MAX_NAME, MAX_RUNS, deleteRemote, fetchRuns, loadMovies, renameRemote, saveRemote, type Run } from './history';
@@ -59,8 +59,8 @@ function initialState(): State {
     uid: '', email: '', authReady: !authEnabled, // sin Firebase configurado nadie va a responder: no hay nada que esperar
     numMovies: saved.numMovies || 5,
     avoid: Array.isArray(saved.avoid) ? saved.avoid.filter(g => avoidOptions.includes(g)).slice(0, avoidOptions.length - 1) : [],
-    // Una plataforma guardada que ya no existe en la lista se descarta (el cine no es una plataforma de streaming, pero se guarda igual)
-    ownedPlatforms: Array.isArray(saved.ownedPlatforms) ? saved.ownedPlatforms.filter(p => p in platforms || p === CINE) : [],
+    // Una plataforma guardada que ya no existe en la lista se descarta (también el antiguo "Cine")
+    ownedPlatforms: Array.isArray(saved.ownedPlatforms) ? saved.ownedPlatforms.filter(p => p in platforms) : [],
     useful: saved.useful || null,
     picked: {},
     ...blankSurvey(),

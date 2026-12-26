@@ -10,7 +10,6 @@ import crunchyroll from './assets/platforms/crunchyroll.jpg';
 import vix from './assets/platforms/Vix.jpg';
 import claroVideo from './assets/platforms/Claro Video.png';
 import pluto from './assets/platforms/Pluto tv.png';
-import cineLogo from './assets/platforms/cine logo.png';
 import type { Lang } from './i18n';
 
 // Una película como la entrega el backend (`Candidate`, ver docs/recomendacion.md): id de TMDB, título y sinopsis en el idioma
@@ -47,11 +46,7 @@ export const platforms = {
   'Pluto TV': { url: 'https://pluto.tv/', logo: pluto },
 } satisfies Record<string, PlatformInfo>;
 
-// El cine no es una plataforma de streaming: se elige y se muestra como una más, pero no tiene enlace ni entra en la landing (que recorre `platforms`).
-// El backend lo calcula con la cartelera de Costa Rica en TMDB (docs/recomendacion.md).
-export const CINE = 'Cine';
-export const cinemaLogo = cineLogo;
-export type Platform = keyof typeof platforms | typeof CINE;
+export type Platform = keyof typeof platforms;
 
 // Pósters de la portada y del mural del login: una lista fija, para que la portada cargue al instante aunque la API esté despertando.
 // Es decorativa (título original, nota de IMDb del día en que se armó); las recomendaciones salen siempre del backend.
