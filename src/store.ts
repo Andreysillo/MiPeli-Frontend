@@ -2,8 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { L, type Lang } from './i18n';
 import { platforms, type Movie, type Platform } from './data';
 import { avoidOptions, buildSteps, type Company, type Mood, type Step } from './survey';
-import { authEnabled, firstName, onUserChange } from './auth';
-import { MAX_NAME, MAX_RUNS, deleteRemote, fetchRuns, loadMovies, renameRemote, saveRemote, type Run } from './history';
+import { authEnabled, confirmIdentity, deleteCurrentUser, firstName, onUserChange } from './auth';
+import { MAX_NAME, MAX_RUNS, deleteAllRemote, deleteRemote, fetchRuns, loadMovies, renameRemote, saveRemote, type Run } from './history';
 
 export type Screen = 'welcome' | 'login' | 'quest' | 'loading' | 'results' | 'profile' | 'faq' | 'contacto';
 export type Confirm = 'signout' | 'restart' | 'redo'; // aviso abierto antes de una acción que no se deshace
@@ -119,6 +119,16 @@ export function useStore() {
     setSt(s => ({ ...s, runs: s.runs.filter(r => r.id !== id), runId: s.runId === id ? null : s.runId }));
     deleteRemote(id).catch(failed);
   }, [failed]);
+  // Borra la cuenta: confirma quién es (Firebase lo exige), borra sus encuestas en el backend y después el usuario.
+  // Si algo falla, el error sube al diálogo; si ya se borraron las encuestas, reintentar solo borra el usuario
+  const deleteAccount = useCallback(async (password?: string) => {
+    await confirmIdentity(password);
+    await deleteAllRemote();
+    setSt(s => ({ ...s, runs: [], runId: null }));
+    await deleteCurrentUser();
+    setSt(s => ({ ...s, ...blankSurvey(), screen: 'welcome' }));
+    flash(L[live.current.lang].accountDeleted);
+  }, [flash]);
   // Le pone nombre a una encuesta guardada; vacío (o sin cambios) vuelve al título automático
   const renameRun = useCallback((id: string, name: string) => {
     const clean = name.trim().slice(0, MAX_NAME);
@@ -159,7 +169,7 @@ export function useStore() {
   }, [st.screen]);
 
   const t = L[st.lang];
-  return { st, set, go, startSurvey, enterSurvey, redoSurvey, saveRun, openRun, deleteRun, renameRun, retryRuns, flash, t, name: st.loggedIn && st.user ? st.user : t.guestName };
+  return { st, set, go, startSurvey, enterSurvey, redoSurvey, saveRun, openRun, deleteRun, renameRun, retryRuns, deleteAccount, flash, t, name: st.loggedIn && st.user ? st.user : t.guestName };
 }
 
 export type Store = ReturnType<typeof useStore>;

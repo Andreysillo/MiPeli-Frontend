@@ -45,6 +45,10 @@ const es = {
 
   // Mi perfil: las encuestas guardadas de la cuenta
   myProfile: 'Mi perfil', accountKick: 'Tu cuenta', accountLabel: 'Cuenta',
+  deleteAccount: 'Borrar mi cuenta', deleteTitle: '¿Borrar tu cuenta?', deleteText: 'Se borran tu cuenta y todas tus encuestas guardadas. No se puede deshacer.',
+  deletePassword: 'Escribe tu contraseña para confirmar', deleteGoogle: 'Para confirmar, elige otra vez tu cuenta de Google.', deleteWithGoogle: 'Confirmar con Google y borrar',
+  deleteWrongPassword: 'La contraseña no es correcta.', deleteOtherAccount: 'Elegiste otra cuenta de Google. Elige la de esta sesión.',
+  deleteFailed: 'No pudimos borrar tu cuenta. Inténtalo de nuevo.', accountDeleted: 'Listo: se borraron tu cuenta y tus encuestas.', cancel: 'Cancelar',
   myRuns: 'Mis encuestas', runsHint: 'Se guardan solas al terminar una. Ábrelas para volver a ver tus recomendaciones.',
   runsLoading: 'Cargando tus encuestas…', runsFailed: 'No pudimos cargar tus encuestas.', runSaveFailed: 'No pudimos guardar el cambio. Revisa tu conexión.',
   runsEmpty: 'Todavía no tienes encuestas guardadas.', runsEmptyHint: 'Cuando termines una, aparecerá aquí. Empieza con “Nueva encuesta”.', runStart: 'Nueva encuesta',
@@ -157,7 +161,7 @@ const es = {
     'Lo que escribes en el formulario de sugerencias todavía no se envía ni se guarda en ningún lado.',
     'No vendemos ni compartimos tus datos, y no los usamos para publicidad.',
   ],
-  privacyDelete: 'Para pedir que se borren tu cuenta o tus datos, escríbeme a', privacyNote: 'Borro tu cuenta y también tus encuestas guardadas en el servidor.',
+  privacyDelete: 'Puedes borrar tu cuenta desde Mi perfil, y con ella tus encuestas guardadas en el servidor. Si no puedes entrar a tu cuenta, escríbeme a', privacyNote: 'La borro yo, con tus encuestas.',
   colMovies: 'Datos de películas', colProviders: 'Dónde ver', colRatings: 'Calificaciones',
   creditProviders: 'Datos de disponibilidad en plataformas de', creditRatings: 'Notas de IMDb obtenidas con', creditLicense: ', licencia CC BY-NC 4.0.',
   tmdbNotice: 'This product uses the TMDB API but is not endorsed or certified by TMDB.', availability: 'Disponibilidad:',
@@ -215,6 +219,10 @@ const en: Strings = {
 
   // My profile: the account's saved surveys
   myProfile: 'My profile', accountKick: 'Your account', accountLabel: 'Account',
+  deleteAccount: 'Delete my account', deleteTitle: 'Delete your account?', deleteText: 'Your account and all your saved surveys will be deleted. This can’t be undone.',
+  deletePassword: 'Enter your password to confirm', deleteGoogle: 'To confirm, choose your Google account again.', deleteWithGoogle: 'Confirm with Google and delete',
+  deleteWrongPassword: 'That password isn’t right.', deleteOtherAccount: 'You chose a different Google account. Choose the one you’re signed in with.',
+  deleteFailed: 'We couldn’t delete your account. Please try again.', accountDeleted: 'Done: your account and your surveys were deleted.', cancel: 'Cancel',
   myRuns: 'My surveys', runsHint: 'They save themselves when you finish one. Open them to see your recommendations again.',
   runsLoading: 'Loading your surveys…', runsFailed: 'We couldn’t load your surveys.', runSaveFailed: 'We couldn’t save the change. Check your connection.',
   runsEmpty: 'You don’t have any saved surveys yet.', runsEmptyHint: 'When you finish one, it will show up here. Start with “New survey”.', runStart: 'New survey',
@@ -327,7 +335,7 @@ const en: Strings = {
     'What you type in the suggestions form is not sent or stored anywhere yet.',
     'We don’t sell or share your data, and we don’t use it for advertising.',
   ],
-  privacyDelete: 'To ask for your account or data to be deleted, write to me at', privacyNote: 'I delete your account and your saved surveys on the server too.',
+  privacyDelete: 'You can delete your account from My profile, which also deletes your saved surveys on the server. If you can’t sign in, write to me at', privacyNote: 'I’ll delete it for you, surveys included.',
   colMovies: 'Movie data', colProviders: 'Where to watch', colRatings: 'Ratings',
   creditProviders: 'Streaming availability data from', creditRatings: 'IMDb scores fetched with', creditLicense: ', CC BY-NC 4.0 license.',
   tmdbNotice: 'This product uses the TMDB API but is not endorsed or certified by TMDB.', availability: 'Availability:',

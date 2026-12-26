@@ -1,7 +1,8 @@
 import { initializeApp } from 'firebase/app';
 import {
-  GoogleAuthProvider, createUserWithEmailAndPassword, getAuth, onAuthStateChanged, sendPasswordResetEmail,
-  signInWithEmailAndPassword, signInWithPopup, signOut, updateProfile, type User,
+  EmailAuthProvider, GoogleAuthProvider, createUserWithEmailAndPassword, deleteUser, getAuth, onAuthStateChanged,
+  reauthenticateWithCredential, reauthenticateWithPopup, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup,
+  signOut, updateProfile, type User,
 } from 'firebase/auth';
 
 // Inicio de sesión con Google y con correo y contraseña vía Firebase Authentication. No depende del backend: Firebase guarda la sesión en el navegador.
@@ -43,3 +44,13 @@ export async function registerWithEmail(name: string, email: string, password: s
 
 // Nombre corto para saludar: el primer nombre, o la parte del correo antes de la @
 export const firstName = (u: User) => u.displayName?.split(' ')[0] || u.email?.split('@')[0] || '';
+
+// Borrar la cuenta pide haber entrado hace poco: antes se confirma quién es, con la contraseña o eligiendo otra vez la cuenta de Google
+export const usesPassword = () => !!auth?.currentUser?.providerData.some(p => p.providerId === 'password');
+export async function confirmIdentity(password?: string) {
+  const user = auth?.currentUser;
+  if (!user) throw new Error('Sin sesión');
+  if (password === undefined) await reauthenticateWithPopup(user, google);
+  else await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email ?? '', password));
+}
+export const deleteCurrentUser = () => (auth?.currentUser ? deleteUser(auth.currentUser) : Promise.reject(new Error('Sin sesión')));

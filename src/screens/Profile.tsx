@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, FolderOpen, PencilSimple, Plus, SignOut, Trash } from '@phosphor-icons/react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { ArrowRight, FolderOpen, PencilSimple, Plus, SignOut, Trash, WarningCircle } from '@phosphor-icons/react';
+import { usesPassword } from '../auth';
 import Button from '../components/Button';
 import ConfirmDialog from '../components/ConfirmDialog';
 import { posterOf, type Movie } from '../data';
 import { MAX_NAME, knownMovies, loadMovies, type Run } from '../history';
+import type { Strings } from '../i18n';
 import { useApp } from '../store';
 import { useRemote } from '../useRemote';
 
@@ -108,7 +110,75 @@ function RunList({ movies, onOpen, onDelete, onRename, onRetry }: ListProps) {
   );
 }
 
-// Mi perfil: las encuestas guardadas de la cuenta (para volver a ver sus recomendaciones) y cerrar sesión
+// Qué decir si no se pudo borrar la cuenta. Cerrar la ventana de Google es cancelar: no se dice nada
+const SILENT = new Set(['auth/popup-closed-by-user', 'auth/cancelled-popup-request']);
+function deleteError(t: Strings, e: unknown) {
+  const code = (e as { code?: string }).code ?? '';
+  if (code === 'auth/invalid-credential' || code === 'auth/wrong-password') return t.deleteWrongPassword;
+  if (code === 'auth/user-mismatch') return t.deleteOtherAccount;
+  if (code === 'auth/popup-blocked') return t.popupBlocked;
+  if (SILENT.has(code)) return '';
+  return t.authErrors[code as keyof Strings['authErrors']] ?? t.deleteFailed;
+}
+
+// Borrar la cuenta: <dialog> nativo como ConfirmDialog (Esc o clic fuera cancela) más la confirmación que pide Firebase:
+// la contraseña si entró con correo, o elegir otra vez la cuenta si entró con Google
+function DeleteAccountDialog({ onClose }: Readonly<{ onClose: () => void }>) {
+  const { deleteAccount, t } = useApp();
+  const ref = useRef<HTMLDialogElement>(null);
+  const close = useRef(onClose);
+  close.current = onClose;
+  const withPassword = usesPassword();
+  const [password, setPassword] = useState('');
+  const [working, setWorking] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    const dialog = ref.current!;
+    const cancel = () => close.current();
+    const outside = (e: MouseEvent) => { if (e.target === dialog) cancel(); };
+    dialog.showModal();
+    dialog.addEventListener('close', cancel);
+    dialog.addEventListener('click', outside);
+    return () => { dialog.removeEventListener('close', cancel); dialog.removeEventListener('click', outside); dialog.close(); };
+  }, []);
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    setWorking(true);
+    setError('');
+    deleteAccount(withPassword ? password : undefined).catch((err: unknown) => {
+      const message = deleteError(t, err);
+      if (message === t.deleteFailed) console.error(err); // una contraseña mal escrita no es un error de la app
+      setError(message);
+      setWorking(false);
+    });
+  };
+
+  return (
+    <dialog ref={ref} className="mp-confirm" aria-labelledby="delete-title" aria-describedby="delete-text">
+      <span className="mp-icon-tile"><Trash size={22} weight="duotone" aria-hidden /></span>
+      <h2 id="delete-title" className="mp-confirm-title">{t.deleteTitle}</h2>
+      <p id="delete-text" className="mp-confirm-text">{t.deleteText}</p>
+      <form className="mp-stack" style={{ gap: 14 }} onSubmit={submit}>
+        {withPassword ? (
+          <div className="mp-fieldcol">
+            <label htmlFor="delete-password" className="mp-label">{t.deletePassword}</label>
+            <input id="delete-password" type="password" className="mp-input" value={password} onChange={e => setPassword(e.target.value)}
+              autoComplete="current-password" required />
+          </div>
+        ) : <p className="mp-confirm-text">{t.deleteGoogle}</p>}
+        {error && <p role="alert" className="mp-error"><WarningCircle size={18} weight="fill" aria-hidden />{error}</p>}
+        <div className="mp-confirm-actions">
+          <Button type="button" variant="secondary" onClick={onClose}>{t.cancel}</Button>
+          <Button type="submit" disabled={working} aria-busy={working}>{withPassword ? t.deleteAccount : t.deleteWithGoogle}</Button>
+        </div>
+      </form>
+    </dialog>
+  );
+}
+
+// Mi perfil: las encuestas guardadas de la cuenta (para volver a ver sus recomendaciones), cerrar sesión y borrar la cuenta
 export default function Profile() {
   const { st, set, go, startSurvey, openRun, deleteRun, renameRun, retryRuns, t } = useApp();
   // Las miniaturas de todas las tarjetas, en una sola tanda (GET /movies); si fallan, las tarjetas salen sin ellas
@@ -116,6 +186,7 @@ export default function Profile() {
   const thumbs = useRemote(() => loadMovies(thumbIds, st.lang), `${st.lang}:${thumbIds.join(',')}`, () => knownMovies(thumbIds, st.lang));
   const movies = thumbs.data ?? {};
   const [ask, setAsk] = useState<Ask | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const who = st.user || null;
   const modal = ask && { ...t.runConfirm[ask.kind], Icon: askIcon[ask.kind] };
 
@@ -182,7 +253,10 @@ export default function Profile() {
 
         <div data-reveal className="mp-card mp-stack" style={{ padding: 24, gap: 12, alignItems: 'flex-start' }}>
           <h2 className="mp-h3">{t.accountLabel}</h2>
-          <Button variant="secondary" size="sm" icon={<SignOut size={18} aria-hidden />} onClick={() => set({ confirm: 'signout' })}>{t.signOut}</Button>
+          <div className="mp-row">
+            <Button variant="secondary" size="sm" icon={<SignOut size={18} aria-hidden />} onClick={() => set({ confirm: 'signout' })}>{t.signOut}</Button>
+            <Button variant="ghost" size="sm" icon={<Trash size={18} aria-hidden />} onClick={() => setDeleting(true)}>{t.deleteAccount}</Button>
+          </div>
         </div>
       </div>
 
@@ -190,6 +264,7 @@ export default function Profile() {
         <ConfirmDialog icon={<modal.Icon size={22} weight="duotone" aria-hidden />} title={modal.title(who)} text={modal.text}
           confirmLabel={modal.ok} cancelLabel={modal.cancel} onConfirm={accept} onCancel={() => setAsk(null)} />
       )}
+      {deleting && <DeleteAccountDialog onClose={() => setDeleting(false)} />}
     </section>
   );
 }

@@ -144,12 +144,12 @@ MiPeli tuvo "En cines" como una plataforma más: el backend marcaba `'Cine'` en 
 
 Cada cuenta guarda hasta 30 encuestas en el backend (MongoDB Atlas; al pasar el tope se borra la más antigua). Cada una es `{ id, at, name?, titles, answers }`: `answers` son las señales de la sección 1 (menos `ownedPlatforms`, que es preferencia de hoy) más `numMovies`, `titles` es una foto de lo recomendado (ids de TMDB) y `name` es el nombre que le puso el usuario (hasta 50 caracteres; sin él se muestra el ánimo elegido). Se crea al llegar a resultados y se actualiza al afinar. Al reabrirla se ven las películas que se recomendaron ese día, en su orden, con dónde verlas y la nota de hoy. "Recalcular con lo de hoy" (o afinar desde ahí) restaura las respuestas, pide candidatas nuevas y actualiza esa misma encuesta.
 
-- `GET /surveys` (más recientes primero), `POST /surveys` (crea o actualiza por `id`; sin `name` conserva el que tenía), `PATCH /surveys/{id}` (solo `name`; vacío lo quita) y `DELETE /surveys/{id}`.
+- `GET /surveys` (más recientes primero), `POST /surveys` (crea o actualiza por `id`; sin `name` conserva el que tenía), `PATCH /surveys/{id}` (solo `name`; vacío lo quita), `DELETE /surveys/{id}` y `DELETE /surveys` (todas las de la cuenta).
 - Autenticación con `Authorization: Bearer <idToken>`; el backend lo verifica con Firebase Admin y usa el `uid` del token como dueño.
 - El frontend no guarda nada hasta que llegan las encuestas de la cuenta, para no pisarlas (así funciona guardar desde los resultados de un invitado que inicia sesión). Si un guardado falla, avisa.
 - `GET /movies?ids=` da los datos de esos ids: el perfil pide en una tanda las miniaturas de todas las tarjetas, y al reabrir una encuesta se piden sus elegidas (el título de la película ancla). Con `watch=true` agrega las plataformas en CR y la nota: así se dibuja lo recomendado de una encuesta reabierta. Las razones ("Parecida a…") no se guardan, así que la foto no las muestra.
 - Las encuestas que se guardaban en el navegador se borran al cargar, y las que tenían títulos de la demo en vez de ids se descartan (no se migraron).
-- Pendiente: borrar la cuenta desde la app (hoy se pide por correo).
+- **Borrar la cuenta** (Mi perfil): Firebase exige haber entrado hace poco, así que primero se confirma con la contraseña o eligiendo otra vez la cuenta de Google. Después se llama a `DELETE /surveys` y, solo si funcionó, se borra el usuario de Firebase desde el navegador (`deleteUser`). El backend no necesita credenciales de Firebase Admin para esto. Si falla el último paso, las encuestas ya no están y reintentar solo borra el usuario.
 
 ## 9. Cómo quedó conectado el frontend
 

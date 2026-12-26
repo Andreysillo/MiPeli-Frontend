@@ -40,6 +40,8 @@ export async function fetchRuns(): Promise<Run[]> {
 export const saveRemote = async (run: Run) => api<Saved>('/surveys', { method: 'POST', body: run, token: await idToken() });
 export const renameRemote = async (id: string, name: string) => api<Saved>(path(id), { method: 'PATCH', body: { name }, token: await idToken() });
 export const deleteRemote = async (id: string) => api<void>(path(id), { method: 'DELETE', token: await idToken() });
+// Todas las de la cuenta: se llama antes de borrar el usuario de Firebase
+export const deleteAllRemote = async () => api<void>('/surveys', { method: 'DELETE', token: await idToken() });
 
 // Películas por id, guardadas en memoria por idioma: las miniaturas del perfil y las elegidas de una encuesta que se reabre.
 // Se piden solo las que falten, en tandas de MAX_IDS (el tope del backend). Las que TMDB no encuentra no vuelven.

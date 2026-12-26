@@ -28,7 +28,7 @@ This repo is the **frontend**. The backend (FastAPI, on Render) lives in [MiPeli
 - ~1 minute survey: platforms, mood, context (time, who with, what to avoid), poster duels and up to 3 favorites with search. It opens by asking where you want to watch.
 - Results in a gallery of framed posters, with director, cast, IMDb rating, platforms and buttons to fine-tune (more like this, already seen, not interested).
 - Sign in with Google, email and password, or as a guest.
-- **My profile**: each survey of an account is saved automatically on the backend and can be renamed, reopened (showing what was recommended that day, with today's platforms, and a button to recalculate) or deleted from any device. Guests save nothing.
+- **My profile**: each survey of an account is saved automatically on the backend and can be renamed, reopened (showing what was recommended that day, with today's platforms, and a button to recalculate) or deleted from any device, and the account itself can be deleted there too, along with its surveys. Guests save nothing.
 - Spanish and English, dark and accessible interface, animations that respect `prefers-reduced-motion`.
 
 ## App flow
