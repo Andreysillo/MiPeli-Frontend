@@ -71,16 +71,22 @@ export const readySuggestions = (lang: Lang) => ready.get(suggestionsPath(lang))
 // Las candidatas de la recomendación (POST /recommend): el backend las filtra y recommend.ts las ordena.
 // La clave es lo que cambia qué candidatas hay: afinar (más como esta, ya la vi, no me interesa, cuántas) no vuelve a pedir,
 // recommend.ts reordena las mismas; cambiar el idioma o los filtros sí. boosted no se manda: el backend sacaría esa película.
+// Junto a las candidatas van las favoritas completas (GET /movies): las de la búsqueda llegan sin géneros, director ni reparto,
+// y sin eso recommend.ts no puede compararlas (con ellas el top 10 sube de 6,9 a 7,3 de nota media: npm run eval).
+// Van antes que `picked`, así recommend.ts las encuentra primero; si fallan, se ordena con lo que haya.
 type Ask = Answers & { lang: Lang; numMovies: number };
 export const candidatesKey = (s: Ask) => JSON.stringify([s.lang, s.moods, s.maxRuntime, s.company, s.avoid, s.duelPicks, s.liked, s.ownedPlatforms]);
-export const loadCandidates = (s: Ask) => once<Movie[]>(candidatesKey(s), () => api<Movie[]>('/recommend', {
+const loadFavorites = (s: Ask) => (s.liked.length
+  ? api<Movie[]>(`/movies?${new URLSearchParams({ ids: s.liked.join(','), lang: s.lang })}`).catch((): Movie[] => [])
+  : Promise.resolve([]));
+export const loadCandidates = (s: Ask) => once<Movie[]>(candidatesKey(s), () => Promise.all([api<Movie[]>('/recommend', {
   method: 'POST',
   body: {
     answers: { moods: s.moods, maxRuntime: s.maxRuntime, company: s.company, avoid: s.avoid, duelPicks: s.duelPicks, liked: s.liked,
       boosted: [], disliked: s.disliked, seen: s.seen, numMovies: s.numMovies },
     ownedPlatforms: s.ownedPlatforms, lang: s.lang,
   },
-}));
+}), loadFavorites(s)]).then(([candidates, favorites]) => [...candidates, ...favorites]));
 export const readyCandidates = (s: Ask) => ready.get(candidatesKey(s)) as Movie[] | undefined;
 
 // Búsqueda de títulos en TMDB a través del backend (hasta 8, en español y en inglés). Quien llama la cancela con `signal`
