@@ -58,3 +58,14 @@ export async function loadMovies(ids: string[], lang: Lang): Promise<Record<stri
   found.flat().forEach(m => movies.set(slot(lang, String(m.id)), m));
   return knownMovies(ids, lang);
 }
+
+// Lo que se recomendó en una encuesta guardada (sus `titles`, hasta 10), con dónde verlo hoy en CR y la nota: /movies?watch=true.
+// En memoria por idioma y lista, para no volver a pedirla al cambiar de pantalla y regresar.
+const snapshots = new Map<string, Movie[]>();
+const snapKey = (ids: string[], lang: Lang) => `${lang}:${ids.join(',')}`;
+export const readySnapshot = (ids: string[], lang: Lang) => snapshots.get(snapKey(ids, lang));
+export async function loadSnapshot(ids: string[], lang: Lang): Promise<Movie[]> {
+  const got = await api<Movie[]>(`/movies?${new URLSearchParams({ ids: ids.join(','), lang, watch: 'true' })}`);
+  snapshots.set(snapKey(ids, lang), got);
+  return got;
+}

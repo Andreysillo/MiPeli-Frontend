@@ -64,6 +64,8 @@ const es = {
   guestNote: 'Como invitado, tus encuestas y resultados no se guardan.',
   saveTitle: 'Guarda tus encuestas y resultados', saveText: 'Con una cuenta, cada encuesta queda en Mi perfil para que vuelvas a verla cuando quieras.', saveCta: 'Iniciar sesión',
   savedNote: 'Guardada en Mi perfil', unsavedNote: 'Inicia sesión para guardar estos resultados.',
+  savedOn: (date: string) => `Así quedó el ${date}. Dónde verlas es de hoy.`, recalc: 'Recalcular con lo de hoy',
+  snapshotLoading: 'Cargando tu encuesta…', snapshotFailed: 'No pudimos cargar esta encuesta.',
 
   landing: {
     kicker: 'Recomendador de películas', intro: 'Respondes unas preguntas y te decimos qué ver esta noche, y dónde verlo.',
@@ -232,6 +234,8 @@ const en: Strings = {
   guestNote: 'As a guest, your surveys and results are not saved.',
   saveTitle: 'Save your surveys and results', saveText: 'With an account, every survey stays in My profile so you can see it again whenever you like.', saveCta: 'Sign in',
   savedNote: 'Saved in My profile', unsavedNote: 'Sign in to save these results.',
+  savedOn: (date: string) => `As it was on ${date}. Where to watch is today’s.`, recalc: 'Recalculate with today’s picks',
+  snapshotLoading: 'Loading your survey…', snapshotFailed: 'We couldn’t load this survey.',
 
   landing: {
     kicker: 'Movie recommender', intro: 'Answer a few questions and we tell you what to watch tonight, and where to stream it.',

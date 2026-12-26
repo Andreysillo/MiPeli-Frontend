@@ -186,12 +186,13 @@ export default function PosterGallery({ movies }: Readonly<{ movies: Rec[] }>) {
   const m = movies[active];
   const n = movies.length;
 
-  // Afinar desde la ficha: "más como esta" suma una pista sin sacarla de la lista; las otras dos la reemplazan por la siguiente
+  // Afinar desde la ficha: "más como esta" suma una pista sin sacarla de la lista; las otras dos la reemplazan por la siguiente.
+  // Sobre una encuesta guardada (snapshot), afinar la vuelve a calcular con lo de hoy
   const refine = (kind: Refine, mv: Rec) => {
     const id = idOf(mv);
-    if (kind === 'more') set({ boosted: st.boosted.includes(id) ? st.boosted : [...st.boosted, id] });
-    else if (kind === 'seen') set({ seen: [...st.seen, id] });
-    else set({ disliked: [...st.disliked, id] });
+    if (kind === 'more') set({ snapshot: false, boosted: st.boosted.includes(id) ? st.boosted : [...st.boosted, id] });
+    else if (kind === 'seen') set({ snapshot: false, seen: [...st.seen, id] });
+    else set({ snapshot: false, disliked: [...st.disliked, id] });
     flash({ more: t.refinedMore, seen: t.refinedSeen, no: t.refinedNo }[kind]);
   };
 

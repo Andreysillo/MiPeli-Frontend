@@ -13,7 +13,7 @@ El backend ([MiPeli-Backend](https://github.com/Andreysillo/MiPeli-Backend)) ent
 | `POST /recommend` | Público, para que los invitados también reciban recomendaciones | 10 por minuto |
 | `GET /search?q=&lang=` | Público | 60 por minuto |
 | `GET /survey/duels?lang=`, `GET /survey/suggestions?lang=` | Público | 30 por minuto |
-| `GET /movies?ids=&lang=` (hasta 50 ids; sección 8) | Público | 30 por minuto |
+| `GET /movies?ids=&lang=&watch=` (hasta 50 ids, 10 con `watch=true`; sección 8) | Público | 30 por minuto |
 | `GET`, `POST /surveys`, `PATCH`, `DELETE /surveys/{id}` (sección 8) | `Authorization: Bearer <idToken>` | |
 | `GET /health`, `GET /health/db` | Público (Render y el monitor externo) | |
 
@@ -142,14 +142,14 @@ MiPeli tuvo "En cines" como una plataforma más: el backend marcaba `'Cine'` en 
 
 ## 8. Encuestas guardadas (Mi perfil)
 
-Cada cuenta guarda hasta 30 encuestas en el backend (MongoDB Atlas; al pasar el tope se borra la más antigua). Cada una es `{ id, at, name?, titles, answers }`: `answers` son las señales de la sección 1 (menos `ownedPlatforms`, que es preferencia de hoy) más `numMovies`, `titles` es una foto de lo recomendado (ids de TMDB) y `name` es el nombre que le puso el usuario (hasta 50 caracteres; sin él se muestra el ánimo elegido). Se crea al llegar a resultados, se actualiza al afinar y, al reabrirla, se restauran las respuestas y se recalcula con las candidatas de hoy.
+Cada cuenta guarda hasta 30 encuestas en el backend (MongoDB Atlas; al pasar el tope se borra la más antigua). Cada una es `{ id, at, name?, titles, answers }`: `answers` son las señales de la sección 1 (menos `ownedPlatforms`, que es preferencia de hoy) más `numMovies`, `titles` es una foto de lo recomendado (ids de TMDB) y `name` es el nombre que le puso el usuario (hasta 50 caracteres; sin él se muestra el ánimo elegido). Se crea al llegar a resultados y se actualiza al afinar. Al reabrirla se ven las películas que se recomendaron ese día, en su orden, con dónde verlas y la nota de hoy. "Recalcular con lo de hoy" (o afinar desde ahí) restaura las respuestas, pide candidatas nuevas y actualiza esa misma encuesta.
 
 - `GET /surveys` (más recientes primero), `POST /surveys` (crea o actualiza por `id`; sin `name` conserva el que tenía), `PATCH /surveys/{id}` (solo `name`; vacío lo quita) y `DELETE /surveys/{id}`.
 - Autenticación con `Authorization: Bearer <idToken>`; el backend lo verifica con Firebase Admin y usa el `uid` del token como dueño.
 - El frontend no guarda nada hasta que llegan las encuestas de la cuenta, para no pisarlas (así funciona guardar desde los resultados de un invitado que inicia sesión). Si un guardado falla, avisa.
-- `GET /movies?ids=` da los datos de esos ids: el perfil pide en una tanda las miniaturas de todas las tarjetas, y al reabrir una encuesta se piden sus elegidas para las razones "Parecida a…".
+- `GET /movies?ids=` da los datos de esos ids: el perfil pide en una tanda las miniaturas de todas las tarjetas, y al reabrir una encuesta se piden sus elegidas (el título de la película ancla). Con `watch=true` agrega las plataformas en CR y la nota: así se dibuja lo recomendado de una encuesta reabierta. Las razones ("Parecida a…") no se guardan, así que la foto no las muestra.
 - Las encuestas que se guardaban en el navegador se borran al cargar, y las que tenían títulos de la demo en vez de ids se descartan (no se migraron).
-- Pendiente: mostrar la foto tal como se recomendó ese día, con un botón aparte para recalcular, y borrar la cuenta desde la app (hoy se pide por correo).
+- Pendiente: borrar la cuenta desde la app (hoy se pide por correo).
 
 ## 9. Cómo quedó conectado el frontend
 

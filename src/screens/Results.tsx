@@ -5,9 +5,11 @@ import CountUp from '../components/CountUp';
 import PosterGallery from '../components/PosterGallery';
 import { Imdb, Reasons, WatchOn, countryName, dotted, genreName, runtime } from '../components/Movie';
 import { idOf, posterOf } from '../data';
+import { loadSnapshot, readySnapshot, type Run } from '../history';
 import { recommend, type Rec } from '../recommend';
 import { useApp } from '../store';
 import { readyCandidates } from '../survey';
+import { useRemote } from '../useRemote';
 
 // Extra en formato índice: compacto, sin animación de ficha, pero con lo necesario para decidir
 function Stat({ label, children }: Readonly<{ label: string; children: ReactNode }>) {
@@ -49,9 +51,14 @@ const MAX_EXTRAS = 4;
 const NUMBERS = [1, 3, 5, 8, 10];
 
 export default function Results() {
-  const { st, set, go, flash, saveRun, redoSurvey, t } = useApp();
-  // Las candidatas las trajo la pantalla de carga. Si faltan (cambió el idioma o un filtro, o se reabrió una encuesta
-  // guardada), se vuelve a ella para pedirlas; afinar no cambia la clave y reordena aquí mismo, sin llamar al backend.
+  const { st } = useApp();
+  return st.snapshot ? <SavedResults /> : <LiveResults />;
+}
+
+// Lo de hoy. Las candidatas las trajo la pantalla de carga; si faltan (cambió el idioma o un filtro, o se recalcula una
+// encuesta guardada), se vuelve a ella para pedirlas. Afinar no cambia la clave y reordena aquí mismo, sin llamar al backend.
+function LiveResults() {
+  const { st, set, saveRun } = useApp();
   const candidates = readyCandidates(st);
   const ranked = candidates ? recommend(st, [...candidates, ...Object.values(st.picked)]) : [];
   const recs = ranked.slice(0, st.numMovies);
@@ -63,6 +70,39 @@ export default function Results() {
   useEffect(() => { saveRun(titles); }, [saveRun, st.uid, st.runsStatus, titles.join('|'), st.boosted, st.seen, st.disliked, st.numMovies]);
   useEffect(() => { if (!candidates) set({ screen: 'loading' }); }, [candidates, set]);
   if (!candidates) return null;
+  return <ResultsView recs={recs} extras={extras} />;
+}
+
+// Una encuesta guardada, tal como se recomendó ese día (sus titles en orden), con dónde verlas y la nota de hoy.
+// No guarda nada: recalcular o afinar pasa a LiveResults y actualiza esa encuesta. Si se borró, se calcula lo de hoy.
+function SavedResults() {
+  const { st, set, t } = useApp();
+  const run = st.runs.find(r => r.id === st.runId);
+  const ids = run?.titles ?? [];
+  const snap = useRemote(() => loadSnapshot(ids, st.lang), `${st.lang}:${ids.join(',')}`, () => readySnapshot(ids, st.lang));
+  useEffect(() => { if (!run) set({ snapshot: false }); }, [run, set]);
+  if (!run) return null;
+  if (snap.data) return <ResultsView recs={snap.data.map(m => ({ ...m, reasons: [], flags: [] }))} extras={[]} saved={run} />;
+  return (
+    <section className="mp-screen">
+      <div className="mp-content mp-container mp-page mp-stack" style={{ gap: 20, minHeight: '70vh', justifyContent: 'center' }}>
+        {snap.failed ? (
+          <>
+            <h1 className="mp-title" role="alert">{t.snapshotFailed}</h1>
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              <Button onClick={snap.retry}>{t.retry}</Button>
+              <Button variant="secondary" icon={<ArrowsClockwise size={18} aria-hidden />} onClick={() => set({ snapshot: false })}>{t.recalc}</Button>
+            </div>
+          </>
+        ) : <p className="mp-label" role="status">{t.snapshotLoading}</p>}
+      </div>
+    </section>
+  );
+}
+
+function ResultsView({ recs, extras, saved }: Readonly<{ recs: Rec[]; extras: Rec[]; saved?: Run }>) {
+  const { st, set, go, flash, redoSurvey, t } = useApp();
+  const titles = recs.map(idOf);
 
   // Los filtros dejaron la lista vacía: se ofrece quitarlos en lugar de mostrar una pantalla rota
   if (recs.length === 0) {
@@ -72,7 +112,7 @@ export default function Results() {
           <h1 data-reveal className="mp-title">{t.noResultsTitle}</h1>
           <p data-reveal className="mp-lead">{t.noResultsText}</p>
           <div data-reveal style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-            <Button onClick={() => set({ avoid: [], maxRuntime: null, company: 'solo', ownedPlatforms: [] })}>{t.relax}</Button>
+            <Button onClick={() => set({ snapshot: false, avoid: [], maxRuntime: null, company: 'solo', ownedPlatforms: [] })}>{t.relax}</Button>
             <Button variant="secondary" icon={<ArrowsClockwise size={18} aria-hidden />} onClick={redoSurvey}>{t.redoSame}</Button>
           </div>
         </div>
@@ -106,6 +146,12 @@ export default function Results() {
           <div className="mp-stack" style={{ gap: 10 }}>
             <h1 data-reveal className="mp-title">{recs.length === 1 ? t.tonightKick : t.yourMovies(recs.length)}</h1>
             {lead && <p data-reveal className="mp-lead">{lead}</p>}
+            {saved && (
+              <div data-reveal className="mp-stack" style={{ gap: 12, alignItems: 'flex-start' }}>
+                <p className="mp-label">{t.savedOn(new Intl.DateTimeFormat(st.lang, { dateStyle: 'long' }).format(saved.at))}</p>
+                <Button variant="secondary" size="sm" icon={<ArrowsClockwise size={18} aria-hidden />} onClick={() => set({ snapshot: false })}>{t.recalc}</Button>
+              </div>
+            )}
             {st.uid ? (
               <a data-reveal href="#perfil" className="mp-saved"><BookmarkSimple size={16} weight="fill" aria-hidden />{t.savedNote}</a>
             ) : (
@@ -115,13 +161,13 @@ export default function Results() {
           <div data-reveal><Button variant="ghost" size="sm" icon={<ShareNetwork size={18} aria-hidden />} onClick={share}>{t.share}</Button></div>
         </div>
 
-        {/* Cuántas ver: cambiar el número no pide volver a responder */}
-        <div data-reveal className="mp-container mp-stack" style={{ gap: 2, marginTop: 28 }}>
+        {/* Cuántas ver: cambiar el número no pide volver a responder. Una encuesta guardada muestra las que se recomendaron */}
+        {!saved && <div data-reveal className="mp-container mp-stack" style={{ gap: 2, marginTop: 28 }}>
           <span id="num-label" className="mp-kicker">{t.numMoviesLabel}</span>
           <div className="mp-nums mp-nums-sm tnum" role="group" aria-labelledby="num-label">
             {NUMBERS.map(n => <button key={n} aria-pressed={st.numMovies === n} onClick={() => set({ numMovies: n })}>{n}</button>)}
           </div>
-        </div>
+        </div>}
 
         <PosterGallery key={titles.join('|')} movies={recs} />
 

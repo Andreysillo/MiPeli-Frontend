@@ -24,6 +24,7 @@ export type State = {
   // Encuestas guardadas de la cuenta (history.ts, en el backend) y la que se está viendo (null: todavía sin guardar).
   // runsStatus: idle sin sesión; mientras no estén 'ready' no se guarda nada, para no pisar las del backend
   runs: Run[]; runId: string | null; runsStatus: 'idle' | 'loading' | 'ready' | 'failed';
+  snapshot: boolean; // los resultados son la foto guardada de runId, no un cálculo de hoy
   returnTo: Screen | null; // adónde volver tras iniciar sesión, p. ej. los resultados de un invitado que quiere guardarlos
   toast: string | null;
   confirm: Confirm | null;
@@ -32,7 +33,7 @@ export type State = {
 // Avance de la encuesta en blanco: lo que se limpia al empezar de nuevo o al cerrar sesión (avoid y ownedPlatforms se conservan).
 // runId: la encuesta nueva todavía no está guardada.
 export const blankSurvey = () => ({
-  questSteps: [] as Step[], qi: 0, duelIdx: 0, questActive: false, runId: null as string | null,
+  questSteps: [] as Step[], qi: 0, duelIdx: 0, questActive: false, runId: null as string | null, snapshot: false,
   moods: [] as Mood[], maxRuntime: null as number | null, company: 'solo' as Company,
   duelPicks: [] as string[], liked: [] as string[], boosted: [] as string[], disliked: [] as string[], seen: [] as string[],
 });
@@ -105,14 +106,14 @@ export function useStore() {
     setSt(x => ({ ...x, runId: run.id, runs: prev ? x.runs.map(r => (r.id === run.id ? run : r)) : [run, ...x.runs].slice(0, MAX_RUNS) }));
     saveRemote(run).catch(failed);
   }, [failed]);
-  // Reabre una encuesta guardada: restaura sus respuestas y muestra los resultados (se recalculan con las plataformas de hoy).
-  // Sus elegidas se piden aparte (las razones "Parecida a…" necesitan su título); mientras, los resultados ya pueden salir
+  // Reabre una encuesta guardada: restaura sus respuestas y muestra lo que se recomendó ese día (snapshot), con dónde verlo hoy.
+  // Recalcular o afinar desde ahí la vuelve a calcular con las candidatas de hoy. Sus elegidas se piden aparte (el título del ancla)
   const openRun = useCallback((id: string) => {
     const run = live.current.runs.find(r => r.id === id);
     if (!run) return;
-    setSt(s => ({ ...s, ...run.answers, runId: id, questActive: false, screen: 'results' }));
+    setSt(s => ({ ...s, ...run.answers, runId: id, snapshot: true, questActive: false, screen: 'results' }));
     loadMovies([...run.answers.liked, ...run.answers.duelPicks], live.current.lang)
-      .then(found => setSt(s => ({ ...s, picked: { ...s.picked, ...found } })), () => { /* sin títulos no hay "Parecida a…", el resto sí */ });
+      .then(found => setSt(s => ({ ...s, picked: { ...s.picked, ...found } })), () => { /* sin títulos no hay "Parecida a…" ni ancla, el resto sí */ });
   }, []);
   const deleteRun = useCallback((id: string) => {
     setSt(s => ({ ...s, runs: s.runs.filter(r => r.id !== id), runId: s.runId === id ? null : s.runId }));
