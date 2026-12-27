@@ -100,7 +100,7 @@ npm run build      # generates dist/
 npm run typecheck  # tsc --noEmit
 npm run check      # recommender rules (src/recommend.check.ts) and the API client (src/api.check.ts)
 npm run smoke      # after the build: serves dist/ with the vercel.json headers and walks landing → login → survey
-npm run eval > eval.md  # recommendation quality: top 10 for 9 fixed profiles against the API, to rate by hand (src/recommend.eval.ts)
+npm run eval > eval.md  # recommendation quality: top 10 for 10 fixed profiles against the API, to rate by hand (src/recommend.eval.ts)
 ```
 
 `smoke` uses Chrome (another browser: `SMOKE_CHANNEL=msedge npm run smoke`). `npm audit` (critical only), `typecheck`, `check`, the build and `smoke` run in GitHub Actions; Dependabot proposes updates every month.
@@ -142,7 +142,7 @@ src/
   data.tsx            Movie shape (the backend's Candidate), platforms, landing posters, placeholder poster art, contact and FAQ
   survey.ts           survey config (steps, moods, company, what to avoid) and its backend calls: duels, suggestions, search, candidates
   recommend.ts        ranks the backend's candidates: score, reasons and flags per movie (so fine-tuning is instant)
-  recommend.eval.ts   quality run with 9 profiles against the API (npm run eval)
+  recommend.eval.ts   quality run with 10 profiles against the API (npm run eval)
   recommend.check.ts  quick check of those rules (npm run check)
   steps/              one file per survey step, plus StepHeader
   screens/            one screen per file (Welcome, Login, Quest, Loading, Results, Profile, Faq, Contact)

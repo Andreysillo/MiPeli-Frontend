@@ -1,7 +1,7 @@
 // Configuración de la encuesta: qué se pregunta, en qué orden y qué implica cada respuesta.
 // Los textos (nombres de moods, compañías, etc.) viven en i18n.ts; aquí van las claves y las reglas.
 // Los duelos, las sugerencias y la búsqueda de títulos vienen del backend (GET /survey/duels, /survey/suggestions y /search).
-import { Alien, Camera, Compass, Couch, Eye, Ghost, Heart, Smiley, type Icon } from '@phosphor-icons/react';
+import { Alien, Compass, Couch, Drop, Eye, Ghost, Heart, Smiley, type Icon } from '@phosphor-icons/react';
 import { api } from './api';
 import { fromSearch, type Movie, type Platform, type SearchResult } from './data';
 import type { Lang } from './i18n';
@@ -24,7 +24,7 @@ export const moods: { key: Mood; Icon: Icon; genres: string[] }[] = [
   { key: 'epic', Icon: Compass, genres: ['Acción', 'Aventura', 'Fantasía'] },
   { key: 'scare', Icon: Ghost, genres: ['Terror'] },
   { key: 'cozy', Icon: Couch, genres: ['Animación', 'Familia', 'Comedia', 'Aventura'] },
-  { key: 'real', Icon: Camera, genres: ['Documental'] },
+  { key: 'real', Icon: Drop, genres: ['Drama'] }, // dramas que pesan (Requiem for a Dream, Ciudad de Dios); la clave sigue siendo 'real' por las encuestas guardadas
 ];
 
 export const companies: Company[] = ['solo', 'couple', 'friends', 'family'];
