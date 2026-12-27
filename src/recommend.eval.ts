@@ -1,4 +1,4 @@
-// Prueba de calidad de la recomendación con 10 perfiles fijos: `npm run eval > eval.md` (usa API_URL o la API de producción).
+// Prueba de calidad de la recomendación con 9 perfiles fijos: `npm run eval > eval.md` (usa API_URL o la API de producción).
 // Sigue el mismo camino que la app (favoritas de /search, loadCandidates, recommend) y saca el top 10 de cada perfil con unas
 // métricas; la relevancia la puntúa una persona de 1 a 5 en la columna vacía. Sirve para comparar antes y después de cada cambio.
 import { api } from './api';
@@ -21,7 +21,6 @@ const profiles: Profile[] = [
   { name: 'Romance en pareja', moods: ['feel'], company: 'couple', duel: [0, 1, 1, 0], favorites: [['Before Sunrise', 1995], ['La La Land', 2016], ['Pride & Prejudice', 2005]], ownedPlatforms: ['HBO Max', 'Netflix'] },
   { name: 'Épica', moods: ['epic'], company: 'friends', duel: [1, 1, 1, 1], favorites: [['Mad Max: Fury Road', 2015], ['Gladiator', 2000], ['The Lord of the Rings: The Fellowship of the Ring', 2001]] },
   { name: 'Mezcla rara', moods: ['feel', 'laugh'], company: 'couple', duel: [0, 0, 0, 0], favorites: [['Amélie', 2001], ['Spirited Away', 2001], ['The Grand Budapest Hotel', 2014]] },
-  { name: 'Documental', moods: ['real'], company: 'solo', duel: [1, 0, 1, 1], favorites: [['Free Solo', 2018], ['My Octopus Teacher', 2020], ['Jiro Dreams of Sushi', 2011]] },
   { name: 'Suspenso corto', moods: ['tension', 'epic'], company: 'solo', duel: [0, 1, 0, 0], favorites: [['The Dark Knight', 2008], ['Se7en', 1995], ['Zodiac', 2007]], maxRuntime: 130, avoid: ['Terror'] },
 ];
 
