@@ -33,7 +33,7 @@ This repo is the **frontend**. The backend (FastAPI, on Render) lives in [MiPeli
 
 ## App flow
 
-1. **Landing** (`Welcome`): informational page, with a sample movie and the streaming platforms. Its only entry point is at the bottom: "Let's go!" or, with an open session, "Continue as …".
+1. **Landing** (`Welcome`): informational page, with a sample movie and the streaming platforms. The red button at the top scrolls down through the page to the only entry point, at the bottom: "Let's go!" or, with an open session, "Continue as …".
 2. **Login**: Google, email and password (sign up, reset) or guest, over the poster wall.
 3. **Survey** (`Quest`): platforms (with "Recommend me anywhere"), mood, context, 4 duels and favorites. Each signal is detailed in [docs/recomendacion.md](docs/recomendacion.md).
 4. **Loading** (`Loading`, waits for `POST /recommend`) and **Results** (`Results`). Fine-tuning reorders the same candidates without calling the backend again; changing the language or a filter fetches new ones. The number of movies is changed right there; platforms are only chosen at the start of the survey.

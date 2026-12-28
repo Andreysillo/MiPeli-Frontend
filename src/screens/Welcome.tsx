@@ -1,4 +1,4 @@
-import { Fragment, useLayoutEffect, useMemo, useRef } from 'react';
+import { Fragment, useLayoutEffect, useMemo, useRef, type MouseEvent } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowDown, ArrowRight } from '@phosphor-icons/react';
@@ -14,8 +14,28 @@ import { useRemote } from '../useRemote';
 gsap.registerPlugin(ScrollTrigger);
 
 // Landing informativa. Referencia: 14islands.com (tipografía enorme y apretada con una línea gris de contrapunto, tira de pósters a sangre,
-// secciones muy separadas, texto que se enciende al hacer scroll). Los colores son los de la app: la única nota de color es el botón rojo del final.
+// secciones muy separadas, texto que se enciende al hacer scroll). Los colores son los de la app: la única nota de color es el botón rojo, al inicio (baja) y al final (entra).
 // Todo el movimiento va dentro de gsap.matchMedia: con prefers-reduced-motion queda la página estática.
+
+// El botón de la portada baja hasta el acceso sin prisa, para que se vea lo que hay en medio (el navegador lo recorre todo en 1 s).
+// Cualquier gesto de la persona lo detiene. Con movimiento reducido es un enlace normal: salta directo
+const tour = (e: MouseEvent) => {
+  const target = document.getElementById('start');
+  if (!target || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  e.preventDefault();
+  const header = Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+  const pos = { y: window.scrollY };
+  const listening = new AbortController();
+  const tween = gsap.to(pos, {
+    y: pos.y + target.getBoundingClientRect().top - header, duration: 3.5, ease: 'sine.inOut',
+    onUpdate: () => window.scrollTo({ top: pos.y, behavior: 'instant' }),
+    onComplete: () => { listening.abort(); location.hash = 'start'; },
+  });
+  const stop = () => { tween.kill(); listening.abort(); };
+  for (const gesture of ['wheel', 'touchstart', 'pointerdown', 'keydown', 'hashchange']) {
+    window.addEventListener(gesture, stop, { passive: true, signal: listening.signal });
+  }
+};
 
 // Titular gigante: cada línea sube desde una máscara. La última va en gris, como el "&" de la referencia.
 function Hero() {
@@ -41,7 +61,13 @@ function Hero() {
           return <span key={line} className={cls}><span>{line}</span></span>;
         })}
       </h1>
-      <p className="lp-scroll lp-fade"><ArrowDown size={14} weight="bold" aria-hidden />{t.landing.scroll}</p>
+      <div className="lp-hero-foot lp-fade">
+        <div className="lp-hero-go">
+          <a className="btn btn-primary lp-cta-btn" href="#start" onClick={tour}>{t.landing.cta}<ArrowDown size={20} weight="bold" aria-hidden /></a>
+          <p>{t.landing.free}</p>
+        </div>
+        <p className="lp-scroll"><ArrowDown size={14} weight="bold" aria-hidden />{t.landing.scroll}</p>
+      </div>
     </section>
   );
 }

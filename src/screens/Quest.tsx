@@ -79,10 +79,7 @@ export default function Quest() {
 
         <div className="mp-actionbar" style={{ display: 'flex', gap: 12, justifyContent: 'space-between' }}>
           {qi > 0 ? <Button variant="secondary" icon={<ArrowLeft size={18} aria-hidden />} onClick={back}>{t.back}</Button> : <span />}
-          {/* En los duelos se avanza tocando un póster: el botón de aquí se salta los que falten, así que lo dice y no es el rojo */}
-          {kind === 'duel'
-            ? <Button variant="ghost" onClick={next}>{t.skipDuels}<ArrowRight size={18} aria-hidden /></Button>
-            : <Button disabled={kind === 'mood' && st.moods.length === 0} onClick={next}>{nextLabel}<ArrowRight size={18} weight="bold" aria-hidden /></Button>}
+          <Button disabled={kind === 'mood' && st.moods.length === 0} onClick={next}>{nextLabel}<ArrowRight size={18} weight="bold" aria-hidden /></Button>
         </div>
       </div>
     </section>

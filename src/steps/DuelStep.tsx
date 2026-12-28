@@ -76,8 +76,10 @@ function Duels({ duels, onDone }: Readonly<{ duels: [Movie, Movie][]; onDone: ()
 
   return (
     <>
-      <StepHeader kicker={t.duelOf(st.duelIdx + 1, duels.length)} title={t.duelQ} hint={t.duelHint}
-        action={<Button variant="secondary" icon={<Question size={20} weight="bold" aria-hidden />} onClick={() => { if (!busy.current) advance(); }}>{t.duelSkip}</Button>} />
+      <StepHeader kicker={t.duelOf(st.duelIdx + 1, duels.length)} title={t.duelQ} hint={t.duelHint} />
+      <div data-reveal className="mp-duel-skip">
+        <Button variant="secondary" icon={<Question size={20} weight="bold" aria-hidden />} onClick={() => { if (!busy.current) advance(); }}>{t.duelSkip}</Button>
+      </div>
       <div className="mp-duel" ref={ref}>
         {[0, 1].map(i => (
           <button key={pair[i].id} data-reveal className="mp-poster-btn" onClick={() => choose(i)} aria-label={dotted(pair[i].title, pair[i].year, pair[i].director).replaceAll(' · ', ', ')} style={{ order: i * 2 }}>

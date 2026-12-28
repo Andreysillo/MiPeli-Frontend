@@ -74,7 +74,7 @@ const es = {
 
   landing: {
     kicker: 'Recomendador de películas', intro: 'Respondes unas preguntas y te decimos qué ver esta noche, y dónde verlo.',
-    headline: ['Tu película', 'de esta noche', 'en dos minutos'], scroll: 'Desliza',
+    headline: ['Tu película', 'de esta noche', 'en dos minutos'], scroll: 'Desliza', free: 'Gratis y sin crear cuenta.',
     statement: 'Cuarenta minutos eligiendo qué ver. Cero minutos viéndolo. MiPeli te hace unas preguntas rápidas y te dice qué ver esta noche, y dónde verlo.',
     howLabel: 'Cómo funciona',
     steps: [
@@ -253,7 +253,7 @@ const en: Strings = {
 
   landing: {
     kicker: 'Movie recommender', intro: 'Answer a few questions and we tell you what to watch tonight, and where to stream it.',
-    headline: ['Your movie', 'for tonight', 'in two minutes'], scroll: 'Scroll',
+    headline: ['Your movie', 'for tonight', 'in two minutes'], scroll: 'Scroll', free: 'Free, no account needed.',
     statement: 'Forty minutes choosing what to watch. Zero minutes watching it. MiPeli asks a few quick questions and tells you what to watch tonight, and where to stream it.',
     howLabel: 'How it works',
     steps: [

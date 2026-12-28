@@ -47,7 +47,7 @@ if (process.argv.includes('--serve')) {
       if (m.type() === 'error') problems.push(`console: ${m.text()} (${m.location().url})`);
     });
     await page.goto(base);
-    const cta = page.locator('.lp-cta-btn').first();
+    const cta = page.locator('.lp-cta .lp-cta-btn').first();
     await cta.scrollIntoViewIfNeeded();
     await cta.click();
     await page.locator('#auth-email').waitFor({ timeout: 5000 });
