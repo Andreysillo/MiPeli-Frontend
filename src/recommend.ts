@@ -32,6 +32,20 @@ const NO_RATING = 6.5;
 // TMDB la recomienda a partir de esa elegida (viaAnchors): pesa como tener mucho en común
 const VIA_ANCHOR = 1;
 
+// Como mucho tantas del mismo director: el backend trae las de los directores de las favoritas, y sin tope un top 10
+// con Interestelar y El Origen de favoritas sería todo Nolan. Las que sobran bajan al final, en su orden
+const MAX_PER_DIRECTOR = 2;
+function spread(recs: Rec[]) {
+  const count = new Map<string, number>();
+  const first: Rec[] = [], later: Rec[] = [];
+  for (const r of recs) {
+    const n = r.director ? (count.get(r.director) ?? 0) + 1 : 0;
+    if (r.director) count.set(r.director, n);
+    (n > MAX_PER_DIRECTOR ? later : first).push(r);
+  }
+  return [...first, ...later];
+}
+
 // `movies`: las candidatas y las películas elegidas que se conozcan (las anclas se buscan aquí por id)
 export function recommend(a: Answers, movies: Movie[]): Rec[] {
   // Las favoritas pesan más que las ganadoras de los duelos; "más como esta" (boosted) suma sin sacar la película de la lista
@@ -67,9 +81,9 @@ export function recommend(a: Answers, movies: Movie[]): Rec[] {
   };
 
   // Primero las que cumplen todo lo pedido (plataformas y duración), cada grupo por puntaje
-  return movies
+  return spread(movies
     .filter(m => !known.has(idOf(m)) && !m.genres.some(g => banned.has(g)))
     .map(rank)
     .sort((x, y) => x.rec.flags.length - y.rec.flags.length || y.score - x.score)
-    .map(r => r.rec);
+    .map(r => r.rec));
 }

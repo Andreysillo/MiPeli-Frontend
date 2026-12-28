@@ -50,4 +50,11 @@ const twin = (id: number, viaAnchors: number[]): Movie => ({ ...byId(DRIVE), id,
 const via = recommend({ ...base, liked: [PARASITE] }, [byId(PARASITE), twin(2, []), twin(3, [Number(PARASITE)])]);
 ok(via[0].id === 3 && via[0].reasons[0]?.kind === 'liked' && via[0].reasons[0].ref === byId(PARASITE).title, 'la recomendada desde una favorita sube y lo dice');
 
+// Del mismo director, como mucho dos arriba: la tercera baja al final aunque tenga mejor puntaje
+const byBong = (id: number): Movie => ({ ...byId(PARASITE), id, viaAnchors: [] });
+const weak: Movie = { ...byId(DRIVE), id: 7, director: 'Otro', genres: ['Romance'], imdb: 1 }; // peor puntaje que las tres
+const spread = recommend({ ...base, liked: [OLDBOY] }, [byId(OLDBOY), byBong(4), byBong(5), byBong(6), weak]).map(m => m.id);
+const bong = (id: number) => id >= 4 && id <= 6;
+ok(spread.length === 4 && bong(spread.at(-1)!) && spread[2] === 7, 'la tercera del mismo director baja al final');
+
 console.log('recommend: ok');
