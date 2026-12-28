@@ -19,7 +19,7 @@ export const MAX_FAVORITES = 3;
 export const moods: { key: Mood; Icon: Icon; genres: string[] }[] = [
   { key: 'laugh', Icon: Smiley, genres: ['Comedia'] },
   { key: 'tension', Icon: Eye, genres: ['Thriller', 'Misterio', 'Crimen'] },
-  { key: 'feel', Icon: Heart, genres: ['Drama', 'Romance'] },
+  { key: 'feel', Icon: Heart, genres: ['Romance', 'Drama'] }, // historias de amor: el backend busca romance y el drama suma
   { key: 'mind', Icon: Alien, genres: ['Ciencia ficción', 'Misterio', 'Fantasía'] },
   { key: 'epic', Icon: Compass, genres: ['Acción', 'Aventura', 'Fantasía'] },
   { key: 'scare', Icon: Ghost, genres: ['Terror'] },

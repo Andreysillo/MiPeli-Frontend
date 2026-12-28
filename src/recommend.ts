@@ -84,8 +84,9 @@ function withDirectors(recs: Rec[], favorites: Movie[]) {
 
 // `movies`: las candidatas y las películas elegidas que se conozcan (las anclas se buscan aquí por id)
 export function recommend(a: Answers, movies: Movie[]): Rec[] {
-  // Las favoritas pesan más que las ganadoras de los duelos; "más como esta" (boosted) suma sin sacar la película de la lista
-  const anchors = [...a.liked.map(id => ({ id, w: 1 })), ...a.boosted.map(id => ({ id, w: 0.8 })), ...a.duelPicks.map(id => ({ id, w: 0.6 }))]
+  // Las favoritas pesan más que las ganadoras de los duelos (que son contra otra al azar y dicen menos del gusto);
+  // "más como esta" (boosted) suma sin sacar la película de la lista
+  const anchors = [...a.liked.map(id => ({ id, w: 1 })), ...a.boosted.map(id => ({ id, w: 0.8 })), ...a.duelPicks.map(id => ({ id, w: 0.4 }))]
     .flatMap(({ id, w }) => { const m = movies.find(x => idOf(x) === id); return m ? [{ m, w }] : []; });
   const known = new Set([...a.liked, ...a.duelPicks, ...a.seen, ...a.disliked]); // ya elegidas, vistas o descartadas: no se repiten
   // Quien elige El señor de los anillos en un duelo probablemente ya vio la saga: no se recomienda nada de ella

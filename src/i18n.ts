@@ -96,7 +96,7 @@ const es = {
   moodNames: {
     laugh: { name: 'Reír', hint: 'Algo ligero que me saque una sonrisa.' },
     tension: { name: 'Tensión', hint: 'Que no pueda ni parpadear.' },
-    feel: { name: 'Emocionarme', hint: 'Historias que se sienten.' },
+    feel: { name: 'Emocionarme', hint: 'Historias de amor que se sienten.' },
     mind: { name: 'Volar la cabeza', hint: 'Ciencia ficción, giros y preguntas grandes.' },
     epic: { name: 'Aventura', hint: 'Acción, mundos nuevos, algo épico.' },
     scare: { name: 'Un buen susto', hint: 'Luces apagadas y volumen alto.' },
@@ -270,7 +270,7 @@ const en: Strings = {
   moodNames: {
     laugh: { name: 'Laugh', hint: 'Something light that makes me smile.' },
     tension: { name: 'Tension', hint: 'Can’t even blink.' },
-    feel: { name: 'Feel something', hint: 'Stories that hit.' },
+    feel: { name: 'Feel something', hint: 'Love stories that hit.' },
     mind: { name: 'Blow my mind', hint: 'Sci-fi, twists and big questions.' },
     epic: { name: 'Adventure', hint: 'Action, new worlds, something epic.' },
     scare: { name: 'A good scare', hint: 'Lights off, volume up.' },

@@ -39,7 +39,7 @@ Al pasar el límite responde `429` con `Retry-After` (expuesto por CORS): el fro
 | `maxRuntime` | Minutos máximos o `null` | Paso 2 | `with_runtime.lte` |
 | `company` | `solo`, `couple`, `friends`, `family` | Paso 2 | `family` excluye terror, thriller y crimen (`without_genres`); las demás suman géneros |
 | `avoid[]` | Géneros a evitar | Paso 2 (se guarda) | `without_genres` |
-| `duelPicks[]` | Ganadoras de los duelos | Paso 4 | Anclas de peso 0,6 |
+| `duelPicks[]` | Ganadoras de los duelos | Paso 4 | Anclas de peso 0,4; para TMDB /recommendations solo completan hasta 3 anclas con las favoritas |
 | `liked[]` | Favoritas escritas o tocadas (máx. 3) | Paso 4 | Anclas de peso 1 |
 | `boosted[]` | "Más como esta" desde los resultados | Afinar | Anclas de peso 0,8; la película sigue en la lista |
 | `seen[]`, `disliked[]` | "Ya la vi", "No me interesa" | Afinar | Se excluyen |
