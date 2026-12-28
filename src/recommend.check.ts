@@ -1,6 +1,6 @@
 // Comprobación rápida del recomendador con candidatas de muestra: `npm run check`. Falla con un error si alguna regla deja de cumplirse.
 import { idOf, type Movie, type Platform } from './data';
-import { recommend, type Answers } from './recommend';
+import { recommend, saga, type Answers } from './recommend';
 
 // Candidatas de muestra con la forma que entrega POST /recommend (datos reales de TMDB, recortados a lo que usa el puntaje)
 const mk = (id: number, title: string, director: string, year: number, runtime: number, genres: string[], platforms: Platform[], imdb: number, cast: string[] = []): Movie =>
@@ -23,7 +23,7 @@ const ok = (cond: boolean, msg: string) => { if (!cond) throw new Error(`recomme
 const ids = (a: Partial<Answers>) => recommend({ ...base, ...a }, catalog).map(idOf);
 const byId = (id: string) => catalog.find(m => idOf(m) === id)!;
 // Ids de TMDB de las candidatas que se usan abajo
-const OLDBOY = '670', SEVEN = '807', PARASITE = '496243', DRIVE = '64690', MOTHER = '30018', PAST_LIVES = '666277';
+const COCO = '354912', OLDBOY = '670', SEVEN = '807', PARASITE = '496243', DRIVE = '64690', MOTHER = '30018', PAST_LIVES = '666277';
 
 ok(ids({}).length === catalog.length, 'sin filtros salen todas');
 ok(ids({ avoid: ['Terror'] }).every(id => !byId(id).genres.includes('Terror')), 'evitar un género lo excluye');
@@ -51,10 +51,32 @@ const via = recommend({ ...base, liked: [PARASITE] }, [byId(PARASITE), twin(2, [
 ok(via[0].id === 3 && via[0].reasons[0]?.kind === 'liked' && via[0].reasons[0].ref === byId(PARASITE).title, 'la recomendada desde una favorita sube y lo dice');
 
 // Del mismo director, como mucho dos arriba: la tercera baja al final aunque tenga mejor puntaje
-const byBong = (id: number): Movie => ({ ...byId(PARASITE), id, viaAnchors: [] });
+const byBong = (id: number): Movie => ({ ...byId(PARASITE), id, title: `Bong ${'ABC'[id - 4]}`, viaAnchors: [] });
 const weak: Movie = { ...byId(DRIVE), id: 7, director: 'Otro', genres: ['Romance'], imdb: 1 }; // peor puntaje que las tres
 const spread = recommend({ ...base, liked: [OLDBOY] }, [byId(OLDBOY), byBong(4), byBong(5), byBong(6), weak]).map(m => m.id);
 const bong = (id: number) => id >= 4 && id <= 6;
 ok(spread.length === 4 && bong(spread.at(-1)!) && spread[2] === 7, 'la tercera del mismo director baja al final');
+
+// De la misma saga, una sola arriba: las otras bajan al final
+const batman = (id: number, title: string): Movie => ({ ...byId(SEVEN), id, title, director: `D${id}`, imdb: 9 });
+const sagaIds = recommend(base, [batman(20, 'Batman'), batman(21, 'Batman: Hush'), batman(22, 'Batman 2'), weak]).map(m => m.id);
+ok(sagaIds[0] === 20 && sagaIds[1] === 7, 'una película por saga arriba');
+ok(saga('El Padrino II') === saga('El Padrino') && saga('Toy Story 4') === 'toy story' && saga('Se7en') !== saga('Seven'), 'la saga sale del título');
+
+// Mismo país que una favorita (salvo EE. UU.) sube: quien elige Oldboy recibe cine coreano
+const korean = (id: number, country: string): Movie => ({ ...byId(DRIVE), id, title: `K${id}`, director: `K${id}`, country });
+const kr = recommend({ ...base, liked: [OLDBOY] }, [{ ...byId(OLDBOY), country: 'KR' }, korean(30, 'FR'), korean(31, 'KR')]).map(m => m.id);
+ok(kr[0] === 31, 'mismo país que una favorita sube');
+const us = recommend({ ...base, liked: [SEVEN] }, [byId(SEVEN), korean(32, 'FR'), korean(33, 'US')]).map(m => m.id);
+ok(us[0] === 32, 'EE. UU. no cuenta como mismo país');
+
+// La mejor del director de una favorita entra como 3.ª aunque su puntaje la deje más abajo
+const filler = (id: number): Movie => ({ ...byId(SEVEN), id, title: `F${id}`, director: `F${id}`, imdb: 9 });
+const ghibli: Movie = { ...byId(COCO), id: 40, title: 'El castillo ambulante', director: byId(COCO).director, genres: ['Familia'], imdb: 5, cast: [] };
+const slots = recommend({ ...base, liked: [COCO] }, [byId(COCO), ...[50, 51, 52, 53, 54].map(filler), ghibli]).map(m => m.id);
+ok(slots[2] === 40, 'la del director de una favorita entra como tercera');
+const offGenre = { ...ghibli, genres: ['Acción'] };
+const noSlot = recommend({ ...base, liked: [COCO] }, [byId(COCO), ...[50, 51, 52, 53, 54].map(filler), offGenre]).map(m => m.id);
+ok(noSlot.at(-1) === 40, 'si no comparte género con la favorita, no entra por el director');
 
 console.log('recommend: ok');

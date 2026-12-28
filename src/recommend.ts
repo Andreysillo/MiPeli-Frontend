@@ -17,13 +17,17 @@ export type Answers = {
 
 const genresOf = (key: Mood) => moods.find(x => x.key === key)!.genres;
 
-// Cuánto se parece una película a otra que el usuario eligió: géneros en común, mismo director, reparto compartido y época cercana
+// Mismo país que una elegida suma, salvo EE. UU. (es casi todo el catálogo y no dice nada): quien elige Oldboy quiere cine coreano
+const SAME_COUNTRY = 0.8;
+
+// Cuánto se parece una película a otra que el usuario eligió: géneros en común, mismo director, reparto compartido, época cercana y país
 function affinity(m: Movie, a: Movie) {
   const shared = m.genres.filter(g => a.genres.includes(g)).length;
   let s = (shared / new Set([...m.genres, ...a.genres]).size) * 1.5;
   if (m.director && m.director === a.director) s += 1.5;
   if (m.cast.some(c => a.cast.includes(c))) s += 0.5;
   if (m.year !== null && a.year !== null && Math.abs(m.year - a.year) <= 8) s += 0.3;
+  if (m.country && m.country !== 'US' && m.country === a.country) s += SAME_COUNTRY;
   return s;
 }
 
@@ -32,18 +36,48 @@ const NO_RATING = 6.5;
 // TMDB la recomienda a partir de esa elegida (viaAnchors): pesa como tener mucho en común
 const VIA_ANCHOR = 1;
 
-// Como mucho tantas del mismo director: el backend trae las de los directores de las favoritas, y sin tope un top 10
-// con Interestelar y El Origen de favoritas sería todo Nolan. Las que sobran bajan al final, en su orden
+// La saga por el título, como en el backend (duels.py): "Batman: Hush", "El Padrino II" y "Toy Story 4" son de la de su primera.
+// ponytail: heurística por título; si se cuelan sagas con otros nombres, que el backend mande belongs_to_collection de TMDB
+export const saga = (title: string) => title.split(':')[0].trim().replace(/(\s+(\d+|[IVX]+))+$/, '').toLowerCase();
+
+// Variedad: como mucho 2 del mismo director (el backend trae las de los directores de las favoritas: sin tope, con Interestelar
+// y El Origen sería todo Nolan) y 1 por saga (que no sea todo Batman). Las que sobran bajan al final, en su orden
 const MAX_PER_DIRECTOR = 2;
+const MAX_PER_SAGA = 1;
 function spread(recs: Rec[]) {
-  const count = new Map<string, number>();
+  const directors = new Map<string, number>(), sagas = new Map<string, number>();
   const first: Rec[] = [], later: Rec[] = [];
   for (const r of recs) {
-    const n = r.director ? (count.get(r.director) ?? 0) + 1 : 0;
-    if (r.director) count.set(r.director, n);
-    (n > MAX_PER_DIRECTOR ? later : first).push(r);
+    const s = saga(r.title);
+    const byDirector = r.director ? directors.get(r.director) ?? 0 : 0;
+    if (byDirector >= MAX_PER_DIRECTOR || (sagas.get(s) ?? 0) >= MAX_PER_SAGA) {
+      later.push(r);
+      continue;
+    }
+    if (r.director) directors.set(r.director, byDirector + 1);
+    sagas.set(s, (sagas.get(s) ?? 0) + 1);
+    first.push(r);
   }
-  return [...first, ...later];
+  return { first, later };
+}
+
+// Siempre algunas de los directores de las favoritas, aunque el ánimo empuje otros géneros (quien elige El viaje de Chihiro
+// quiere algo de Miyazaki): la mejor de cada uno entra como 3.ª, 6.ª y 9.ª, o queda donde estaba si ya iba más arriba.
+// Tiene que compartir algún género con la favorita: de Orgullo y prejuicio sí Expiación, no Hanna (acción del mismo director)
+const DIRECTOR_SLOTS = [2, 5, 8];
+function withDirectors(recs: Rec[], favorites: Movie[]) {
+  const out = [...recs];
+  const picks: Rec[] = [];
+  for (const f of favorites) {
+    const fits = (r: Rec) => r.director === f.director && r.flags.length === 0 && r.genres.some(g => f.genres.includes(g));
+    const best = f.director ? out.find(fits) : undefined;
+    if (best && !picks.includes(best)) picks.push(best);
+  }
+  picks.slice(0, DIRECTOR_SLOTS.length).forEach((p, k) => {
+    const at = out.indexOf(p);
+    if (at > DIRECTOR_SLOTS[k]) out.splice(DIRECTOR_SLOTS[k], 0, ...out.splice(at, 1));
+  });
+  return out;
 }
 
 // `movies`: las candidatas y las películas elegidas que se conozcan (las anclas se buscan aquí por id)
@@ -80,10 +114,12 @@ export function recommend(a: Answers, movies: Movie[]): Rec[] {
     return { rec: { ...m, reasons: reasons.slice(0, 2), flags }, score };
   };
 
-  // Primero las que cumplen todo lo pedido (plataformas y duración), cada grupo por puntaje
-  return spread(movies
+  // Primero las que cumplen todo lo pedido (plataformas y duración), cada grupo por puntaje; luego variedad y directores
+  const { first, later } = spread(movies
     .filter(m => !known.has(idOf(m)) && !m.genres.some(g => banned.has(g)))
     .map(rank)
     .sort((x, y) => x.rec.flags.length - y.rec.flags.length || y.score - x.score)
     .map(r => r.rec));
+  const favorites = anchors.filter(x => a.liked.includes(idOf(x.m))).map(x => x.m);
+  return [...withDirectors(first, favorites), ...later];
 }
