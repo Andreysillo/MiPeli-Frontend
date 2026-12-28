@@ -76,7 +76,7 @@ const es = {
     kicker: 'Recomendador de películas', intro: 'Respondes unas preguntas y te decimos qué ver y en qué plataforma está.',
     headline: ['Tu película', 'de esta noche', 'en dos minutos'], free: 'Gratis y sin crear cuenta.',
     pickTitle: ['Cuarenta minutos eligiendo qué ver', 'Cero minutos viéndolo'],
-    sampleNote: 'Un ejemplo, para una noche de ciencia ficción y alguien a quien le gustó Interstellar.',
+    sampleNote: 'Un ejemplo de las peliculas recomendadas, personalmente al creador de esta pagina le cuadró mucho :)',
     howLabel: 'Cómo funciona',
     steps: [
       { title: 'Responde', text: 'Tu ánimo, con quién la ves, cuatro duelos entre pósters y tus favoritas.' },
@@ -255,7 +255,7 @@ const en: Strings = {
     kicker: 'Movie recommender', intro: 'Answer a few questions and we tell you what to watch and where it’s streaming.',
     headline: ['Your movie', 'for tonight', 'in two minutes'], free: 'Free, no account needed.',
     pickTitle: ['Forty minutes choosing what to watch', 'Zero minutes watching it'],
-    sampleNote: 'An example, for a sci-fi night and someone who liked Interstellar.',
+    sampleNote: 'An example of the recommended movies. The creator of this page personally enjoyed it a lot :)',
     howLabel: 'How it works',
     steps: [
       { title: 'Answer', text: 'Your mood, who you’re with, four poster duels and your favorites.' },

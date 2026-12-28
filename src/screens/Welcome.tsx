@@ -1,12 +1,11 @@
-import { useLayoutEffect, useRef, type MouseEvent } from 'react';
+import { Fragment, useLayoutEffect, useRef, type MouseEvent } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowDown, ArrowRight } from '@phosphor-icons/react';
 import Button from '../components/Button';
-import { FramedPoster, Imdb, Reasons, WatchOn, countryName, dotted, genreName, runtime } from '../components/Movie';
-import { idOf, platforms, sample, showcase } from '../data';
+import { FramedPoster, Imdb, WatchOn, countryName, dotted, genreName, runtime } from '../components/Movie';
+import { idOf, platforms, sample, showcase, type Movie } from '../data';
 import { loadSnapshot, readySnapshot } from '../history';
-import type { Rec } from '../recommend';
 import { useApp } from '../store';
 import { useRemote } from '../useRemote';
 
@@ -86,6 +85,25 @@ const within = (el: HTMLElement, root: HTMLElement) => {
   return { x, y, w: el.offsetWidth, h: el.offsetHeight };
 };
 
+// El título, a la manera del logo de la película: primera palabra pequeña, el resto grande y las A como triángulos.
+// El logo usa Cindie Mono (de pago); Lexend Giga es la más parecida con licencia libre
+function LogoTitle({ title }: Readonly<{ title: string }>) {
+  const [first, ...rest] = title.toUpperCase().split(' ');
+  const last = rest.pop();
+  return (
+    <h3 className="lp-logo">
+      <span className="lp-logo-first">{first}</span>{' '}
+      <LogoLine text={rest.join(' ')} />{' '}
+      <LogoLine text={last ?? ''} />
+    </h3>
+  );
+}
+
+const LogoLine = ({ text }: Readonly<{ text: string }>) => {
+  const [head, ...tails] = text.split('A');
+  return <span>{head}{tails.map(tail => <Fragment key={tail}><span className="lp-logo-a">A</span>{tail}</Fragment>)}</span>;
+};
+
 // De un muro de opciones a una sola: al bajar, los demás pósters se apagan y el elegido se enmarca y abre su ficha. Es lo que hace MiPeli.
 // La ficha usa las mismas piezas que un resultado real. Pedir las plataformas de hoy también despierta la API (en Render se duerme).
 // Sin movimiento (o en pantallas muy bajas) queda quieto: una fila de pósters, la frase y la ficha
@@ -96,7 +114,7 @@ function Pick() {
   const base = sample[st.lang];
   const ids = [idOf(base)];
   const today = useRemote(() => loadSnapshot(ids, st.lang), st.lang, () => readySnapshot(ids, st.lang)).data?.[0];
-  const m: Rec = { ...base, platforms: today?.platforms ?? base.platforms, flags: [], reasons: [{ kind: 'liked', ref: 'Interstellar' }, { kind: 'mood', ref: 'mind' }] };
+  const m: Movie = { ...base, platforms: today?.platforms ?? base.platforms };
 
   const facts = dotted(m.year, countryName(m.country, st.lang), runtime(m.runtime), m.genres.map(g => genreName(g, st.lang)).join(', '));
 
@@ -173,10 +191,9 @@ function Pick() {
           <div className="lp-sample-poster"><FramedPoster m={m} /></div>
           <div className="lp-sample-info">
             <p className="lp-sample-note">{t.landing.sampleNote}</p>
-            <h3 className="mp-spec-title">{m.title}</h3>
+            <LogoTitle title={m.title} />
             <p className="mp-label tnum">{facts}</p>
             <p className="lp-sample-text">{m.overview}</p>
-            <Reasons m={m} />
             <WatchOn m={m} big label={t.watchNow} />
             <div><Imdb m={m} /></div>
           </div>

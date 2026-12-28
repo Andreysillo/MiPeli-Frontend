@@ -1,5 +1,6 @@
 @import '@fontsource-variable/geist/wght.css';
 @import '@fontsource-variable/bodoni-moda/wght.css';
+@import '@fontsource-variable/lexend-giga/wght.css';
 
 /* Tokens. Tema oscuro único, regla 60-30-10:
    60 % fondo de sala de cine (--bg) · 30 % texto, bordes y tarjetas (blancos y grises) · 10 % acento rojo,
@@ -191,7 +192,7 @@ html:has(.lp) { scroll-padding-top: calc(var(--header-h) + 8px); }
 
 /* ---------- Aviso de confirmación ---------- */
 /* Tarjeta con un brillo suave arriba, entra subiendo y creciendo; el fondo se desenfoca */
-.mp-confirm { position: relative; width: min(440px, calc(100% - 32px)); margin: auto; padding: 28px; border: 1px solid var(--border-strong); border-radius: 28px; background: #1f1f2e; color: var(--text); overflow: hidden; box-shadow: 0 40px 100px -24px rgba(0, 0, 0, .8); }
+.mp-confirm { width: min(440px, calc(100% - 32px)); margin: auto; padding: 28px; border: 1px solid var(--border-strong); border-radius: 28px; background: #1f1f2e; color: var(--text); overflow: hidden auto; box-shadow: 0 40px 100px -24px rgba(0, 0, 0, .8); }
 .mp-confirm[open] { display: grid; gap: 14px; animation: mp-pop .5s var(--ease-out); }
 .mp-confirm::before { content: ''; position: absolute; inset: 0 0 auto; height: 170px; background: radial-gradient(70% 100% at 18% 0%, rgba(255, 255, 255, .1), transparent); pointer-events: none; }
 .mp-confirm > * { position: relative; }
@@ -682,7 +683,12 @@ a.mp-saved:hover { color: var(--text); }
 .lp-sample-poster::before { content: ''; position: absolute; z-index: -1; top: 50%; left: 50%; width: 760px; aspect-ratio: 1; transform: translate(-50%, -50%); opacity: var(--glow, 1); background: radial-gradient(closest-side, color-mix(in srgb, var(--tint) 26%, transparent), transparent); pointer-events: none; }
 .lp-sample-poster { width: min(64vw, 400px); }
 .lp-sample-info { display: grid; gap: 18px; min-width: 0; }
-.lp-sample-note { max-width: 34ch; margin: 0; color: var(--text-muted); }
+.lp-logo { font-family: 'Lexend Giga Variable', var(--font-sans); font-weight: 600; font-size: clamp(2.5rem, 4.3vw, 3.75rem); line-height: 1.12; letter-spacing: .02em; }
+.lp-logo > span { display: block; margin-left: -.09em; }
+.lp-logo > .lp-logo-first { margin-bottom: .3em; font-size: .42em; letter-spacing: .12em; }
+/* La A del logo: un triángulo hueco recortado sobre la propia letra, que sigue ahí para copiarla o leerla en voz alta */
+.lp-logo-a { display: inline-block; overflow: hidden; width: .9em; height: .7em; margin: 0 .1em 0 .04em; background: currentColor; -webkit-text-fill-color: transparent; clip-path: polygon(evenodd, 50% 0, 100% 100%, 0 100%, 50% 0, 50% 30%, 23% 82%, 77% 82%, 50% 30%); }
+.lp-sample-note { max-width: 44ch; margin: 0; color: var(--text-muted); }
 .lp-sample-text { max-width: 58ch; color: var(--text-muted); }
 
 .lp-logos-text { max-width: 40ch; margin: 20px 0 32px; font-size: 1.0625rem; color: var(--text-muted); }
