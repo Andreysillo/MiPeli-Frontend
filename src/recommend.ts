@@ -16,6 +16,8 @@ export type Answers = {
 };
 
 const genresOf = (key: Mood) => moods.find(x => x.key === key)!.genres;
+// Lo que un ánimo exige de verdad, como MOOD_REQUIRED en el backend: "feel" son historias de amor (el drama solo suma)
+const REQUIRED: Partial<Record<Mood, string[]>> = { feel: ['Romance'], cozy: ['Animación', 'Familia'] };
 
 // Mismo país que una elegida suma, salvo EE. UU. (es casi todo el catálogo y no dice nada): quien elige Oldboy quiere cine coreano
 const SAME_COUNTRY = 0.8;
@@ -91,13 +93,14 @@ function withGem(recs: Rec[], dated: (m: Movie) => boolean) {
 
 // Siempre algunas de los directores de las favoritas, aunque el ánimo empuje otros géneros (quien elige El viaje de Chihiro
 // quiere algo de Miyazaki): la mejor de cada uno entra como 3.ª, 6.ª y 9.ª, o queda donde estaba si ya iba más arriba.
-// Tiene que compartir algún género con la favorita: de Orgullo y prejuicio sí Expiación, no Hanna (acción del mismo director)
+// Tiene que compartir algún género con la favorita (de Orgullo y prejuicio sí Expiación, no Hanna, acción del mismo director)
+// y ir con el ánimo (`fitsMood`: con "feel", Babylon de Chazelle no entra por La La Land)
 const DIRECTOR_SLOTS = [2, 5, 8];
-function withDirectors(recs: Rec[], favorites: Movie[]) {
+function withDirectors(recs: Rec[], favorites: Movie[], fitsMood: (m: Movie) => boolean) {
   const out = [...recs];
   const picks: Rec[] = [];
   for (const f of favorites) {
-    const fits = (r: Rec) => r.director === f.director && r.flags.length === 0 && r.genres.some(g => f.genres.includes(g));
+    const fits = (r: Rec) => r.director === f.director && r.flags.length === 0 && r.genres.some(g => f.genres.includes(g)) && fitsMood(r);
     const best = f.director ? out.find(fits) : undefined;
     if (best && !picks.includes(best)) picks.push(best);
   }
@@ -123,6 +126,8 @@ export function recommend(a: Answers, movies: Movie[]): Rec[] {
   const favorites = anchors.filter(x => a.liked.includes(idOf(x.m))).map(x => x.m);
   const isOld = (m: Movie) => m.year !== null && m.year < OLD_YEAR;
   const likesOld = favorites.some(isOld);
+  const fitsMood = (m: Movie) => a.moods.length === 0
+    || a.moods.some(k => (REQUIRED[k] ?? genresOf(k)).some(g => m.genres.includes(g)));
   const dated = (m: Movie) => isOld(m) && !likesOld && (m.imdb ?? 0) < CLASSIC;
 
   const rank = (m: Movie) => {
@@ -156,5 +161,5 @@ export function recommend(a: Answers, movies: Movie[]): Rec[] {
     .map(rank)
     .sort((x, y) => x.rec.flags.length - y.rec.flags.length || y.score - x.score)
     .map(r => r.rec), favorites.some(m => !animated(m)) ? MAX_ANIMATED : Infinity);
-  return withGem([...withDirectors(first, favorites), ...later], dated);
+  return withGem([...withDirectors(first, favorites, fitsMood), ...later], dated);
 }

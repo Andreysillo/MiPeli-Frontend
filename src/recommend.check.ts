@@ -72,12 +72,19 @@ ok(us[0] === 32, 'EE. UU. no cuenta como mismo país');
 
 // La mejor del director de una favorita entra como 3.ª aunque su puntaje la deje más abajo
 const filler = (id: number): Movie => ({ ...byId(SEVEN), id, title: `F${id}`, director: `F${id}`, imdb: 9 });
-const ghibli: Movie = { ...byId(COCO), id: 40, title: 'El castillo ambulante', director: byId(COCO).director, genres: ['Familia'], imdb: 7, cast: [] };
-const slots = recommend({ ...base, liked: [COCO] }, [byId(COCO), ...[50, 51, 52, 53, 54].map(filler), ghibli]).map(m => m.id);
-ok(slots[2] === 40, 'la del director de una favorita entra como tercera');
-const offGenre = { ...ghibli, genres: ['Acción'] };
-const noSlot = recommend({ ...base, liked: [COCO] }, [byId(COCO), ...[50, 51, 52, 53, 54].map(filler), offGenre]).map(m => m.id);
-ok(noSlot.at(-1) === 40, 'si no comparte género con la favorita, no entra por el director');
+// Las de relleno comparten reparto con Coco y van con "tension": ganan por puntaje a la del director, que entra por su puesto
+const coco: Movie = { ...byId(COCO), cast: ['Gael García Bernal'] };
+const ghibli: Movie = { ...byId(COCO), id: 40, title: 'El castillo ambulante', director: byId(COCO).director, genres: ['Familia', 'Misterio'], imdb: 7, cast: [], year: 1990 };
+const withCoco = (m: Movie) => recommend({ ...base, liked: [COCO] }, [coco, ...[50, 51, 52, 53, 54].map(id => ({ ...filler(id), cast: coco.cast })), m]).map(x => x.id);
+ok(withCoco(ghibli)[2] === 40, 'la del director de una favorita entra como tercera');
+ok(withCoco({ ...ghibli, genres: ['Acción'] }).at(-1) === 40, 'si no comparte género con la favorita, no entra por el director');
+ok(withCoco({ ...ghibli, genres: ['Familia'] }).at(-1) === 40, 'si no va con el ánimo ("tension"), no entra por el director');
+// Con "feel" hace falta romance: el drama del mismo director no basta (Babylon por La La Land)
+const lalaland: Movie = { ...byId(PAST_LIVES), id: 120, director: 'DC', genres: ['Comedia', 'Drama', 'Romance'] };
+const babylon: Movie = { ...lalaland, id: 121, title: 'Babylon', genres: ['Drama', 'Comedia'], imdb: 7 };
+const romances = [130, 131, 132, 133, 134].map(id => ({ ...byId(PAST_LIVES), id, title: `R${id}`, director: `R${id}`, imdb: 9 }));
+const feelIds = (m: Movie) => recommend({ ...base, moods: ['feel'], liked: ['120'] }, [lalaland, ...romances, m]).map(x => x.id);
+ok(feelIds(babylon).at(-1) === 121 && feelIds({ ...babylon, genres: ['Drama', 'Romance'] }).indexOf(121) <= 2, 'con "feel", el del director tiene que ser romance');
 
 // La colección de TMDB manda sobre el título: dos de la misma colección con títulos distintos son una saga
 const boys = (id: number, title: string): Movie => ({ ...byId(SEVEN), id, title, director: `B${id}`, imdb: 9, collection: 99 });
