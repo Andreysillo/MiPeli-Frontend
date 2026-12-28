@@ -52,6 +52,7 @@ export const platforms = {
 export type Platform = keyof typeof platforms;
 
 // Pósters de la portada y del mural del login: una lista fija, para que la portada cargue al instante aunque la API esté despertando.
+// Las 24 primeras hacen también el mural del login; las demás solo completan el de la portada.
 // Es decorativa (título original, nota de IMDb del día en que se armó); las recomendaciones salen siempre del backend.
 export type Showcase = { id: number; title: string; year: number; imdb: number; genre: string; poster: string };
 const TMDB_IMG = 'https://image.tmdb.org/t/p/w500';
@@ -80,17 +81,35 @@ export const showcase: Showcase[] = [
   { id: 493922, title: 'Hereditary', year: 2018, imdb: 7.3, genre: 'Terror', poster: '/4GFPuL14eXi66V96xBWY73Y9PfR.jpg' },
   { id: 419430, title: 'Get Out', year: 2017, imdb: 7.8, genre: 'Terror', poster: '/tFXcEccSQMf3lfhfXKSU9iRBpa3.jpg' },
   { id: 694, title: 'The Shining', year: 1980, imdb: 8.4, genre: 'Terror', poster: '/uAR0AWqhQL1hQa69UDEbb2rE5Wx.jpg' },
+  { id: 157336, title: 'Interstellar', year: 2014, imdb: 8.7, genre: 'Ciencia ficción', poster: '/yQvGrMoipbRoddT0ZR8tPoR7NfX.jpg' },
+  { id: 438631, title: 'Dune', year: 2021, imdb: 8, genre: 'Ciencia ficción', poster: '/v1tRXZ4JtD2Iv6fjkPvT4GiwslV.jpg' },
+  { id: 129, title: 'Spirited Away', year: 2001, imdb: 8.6, genre: 'Animación', poster: '/jUo8cNmU400WtZiJss45HNXlQ2e.jpg' },
+  { id: 313369, title: 'La La Land', year: 2016, imdb: 8, genre: 'Romance', poster: '/uDO8zWDhfWwoFdKS4fzkUJt0Rf0.jpg' },
+  { id: 76341, title: 'Mad Max: Fury Road', year: 2015, imdb: 8.1, genre: 'Acción', poster: '/ulcAi4dKpAjHwYGS08vNyx9H6I9.jpg' },
+  { id: 546554, title: 'Knives Out', year: 2019, imdb: 7.9, genre: 'Misterio', poster: '/pThyQovXQrw2m0s9x82twj48Jq4.jpg' },
+  { id: 324857, title: 'Spider-Man: Into the Spider-Verse', year: 2018, imdb: 8.4, genre: 'Animación', poster: '/iiZZdoQBEYBv6id8su7ImL0oCbD.jpg' },
+  { id: 37165, title: 'The Truman Show', year: 1998, imdb: 8.2, genre: 'Comedia', poster: '/vuza0WqY239yBXOadKlGwJsZJFE.jpg' },
+  { id: 152601, title: 'Her', year: 2013, imdb: 7.9, genre: 'Romance', poster: '/eCOtqtfvn7mxGl6nfmq4b1exJRc.jpg' },
+  { id: 335984, title: 'Blade Runner 2049', year: 2017, imdb: 8, genre: 'Ciencia ficción', poster: '/gajva2L0rPYkEWjzgFlBXCAVBE5.jpg' },
+  { id: 376867, title: 'Moonlight', year: 2016, imdb: 7.4, genre: 'Drama', poster: '/qLnfEmPrDjJfPyyddLJPkXmshkp.jpg' },
+  { id: 105, title: 'Back to the Future', year: 1985, imdb: 8.5, genre: 'Aventura', poster: '/vN5B5WgYscRGcQpVhHl6p9DDTP0.jpg' },
 ].map(m => ({ ...m, poster: TMDB_IMG + m.poster }));
 
 // La ficha de ejemplo de la portada, con la forma de siempre para dibujarla con las mismas piezas que un resultado real. También va fija
 // (datos de TMDB) para que esté desde el primer momento; las plataformas se actualizan cuando responde la API
-const parasite = {
-  id: 496243, year: 2019, director: 'Bong Joon Ho', cast: ['Song Kang-ho', 'Lee Sun-kyun', 'Cho Yeo-jeong'], genres: ['Comedia', 'Thriller', 'Drama'],
-  runtime: 133, country: 'KR', poster: TMDB_IMG + '/7IiTTgloJzvGI1TAYymCfbfl3vT.jpg', imdb: 8.5, viaAnchors: [670], platforms: ['Netflix', 'Prime Video'] as Platform[],
+const hailMary = {
+  id: 687163, year: 2026, cast: ['Ryan Gosling', 'Sandra Hüller', 'James Ortiz'], genres: ['Ciencia ficción', 'Aventura', 'Comedia'],
+  runtime: 157, country: 'US', poster: TMDB_IMG + '/kWZ7RkvFqxjgmSzveIF4NwOG9qW.jpg', imdb: 8.2, viaAnchors: [157336], platforms: ['Prime Video'] as Platform[],
 };
 export const sample: Record<Lang, Movie> = {
-  es: { ...parasite, title: 'Parásitos', overview: 'Tanto Gi Taek como su familia están sin trabajo. Cuando su hijo mayor, Gi Woo, empieza a dar clases particulares en casa de los Park, las dos familias, que tienen mucho en común pese a pertenecer a dos mundos totalmente distintos, comienzan una relación de resultados imprevisibles.' },
-  en: { ...parasite, title: 'Parasite', overview: 'All unemployed, Ki-taek’s family takes peculiar interest in the wealthy and glamorous Parks for their livelihood until they get entangled in an unexpected incident.' },
+  es: {
+    ...hailMary, title: 'Proyecto Fin del Mundo', director: 'Phil Lord y Christopher Miller',
+    overview: 'El profesor de ciencias Ryland Grace despierta en una nave espacial a años luz de su hogar sin recordar quién es ni cómo llegó allí. A medida que recupera la memoria, comienza a descubrir su misión: resolver el enigma de la misteriosa sustancia que está causando la extinción del sol.',
+  },
+  en: {
+    ...hailMary, title: 'Project Hail Mary', director: 'Phil Lord and Christopher Miller',
+    overview: 'Science teacher Ryland Grace wakes up on a spaceship light years from home with no recollection of who he is or how he got there. As his memory returns, he begins to uncover his mission: solve the riddle of the mysterious substance causing the sun to die out.',
+  },
 };
 
 // Color de la luz de sala (el halo detrás del póster). TMDB no da el color del póster: se elige uno fijo por película

@@ -88,7 +88,7 @@ button { font: inherit; color: inherit; }
   cursor: pointer; text-decoration: none; touch-action: manipulation;
   transition: transform .15s var(--ease-out), background-color .2s ease, border-color .2s ease, box-shadow .25s ease, color .2s ease, opacity .2s ease;
 }
-.btn:active:not(:disabled) { transform: scale(.98); }
+.btn:active:not(:disabled) { transform: scale(.97); }
 .btn:disabled { opacity: .42; cursor: not-allowed; }
 .btn svg { flex: none; }
 .btn-primary { background: var(--accent); color: var(--on-accent); }
@@ -151,7 +151,7 @@ button { font: inherit; color: inherit; }
 .mp-header > * { position: relative; pointer-events: auto; }
 .mp-header-actions { display: flex; gap: 8px; margin-left: auto; }
 .mp-lang {
-  display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 16px;
+  display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px;
   border-radius: 999px; border: 1px solid var(--border-strong); background: rgba(31, 31, 46, .7); color: var(--text); touch-action: manipulation;
   backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
   font-size: .8125rem; font-weight: 600; letter-spacing: .02em; text-decoration: none; cursor: pointer; transition: background-color .2s ease;
@@ -649,7 +649,7 @@ a.mp-saved:hover { color: var(--text); }
 }
 
 /* ---------- Landing (bienvenida) ----------
-   Referencia: 14islands.com. Tipografía enorme y apretada (peso 500, interlínea .86), una línea gris de contrapunto, tira de pósters a sangre,
+   Referencia: 14islands.com. Tipografía enorme y apretada (peso 500, interlínea .86), una línea gris de contrapunto,
    secciones separadas 100-180px, esquinas de 4px y nada de sombras. Los colores son los de la app. */
 .mp-wordmark { display: inline-flex; align-items: center; min-height: 44px; font-size: 1.125rem; font-weight: 600; letter-spacing: -.03em; color: var(--text); text-decoration: none; transition: opacity .2s ease; }
 .mp-wordmark:hover { opacity: .7; }
@@ -657,49 +657,35 @@ a.mp-saved:hover { color: var(--text); }
 .lp-in { max-width: 1400px; margin-inline: auto; }
 .lp-dim { color: var(--stone); }
 .lp-sec { margin-top: clamp(100px, 14vw, 180px); }
-.lp-label { margin: 0 0 18px; font-size: 12px; font-weight: 400; letter-spacing: .02em; text-transform: uppercase; line-height: 1.25; color: var(--stone); }
-.lp-eyebrow { display: grid; gap: 2px; margin: 0; max-width: 38ch; font-size: 12px; line-height: 1.25; letter-spacing: .02em; text-transform: uppercase; color: var(--stone); }
-.lp-eyebrow b { font-weight: 500; color: var(--text); }
+.lp-intro { max-width: 30ch; margin: 0; font-size: clamp(1.0625rem, 1.5vw, 1.375rem); line-height: 1.35; color: var(--text-muted); text-wrap: balance; }
+.lp-head { margin: 0 0 28px; font-size: clamp(1.5rem, 2.4vw, 2.25rem); letter-spacing: -.03em; }
 
-.lp-display { margin: 0; font-size: clamp(2.75rem, 12.4vw, 12rem); font-weight: 500; line-height: .86; letter-spacing: -.055em; }
+.lp-display { margin: 0; font-size: clamp(2.75rem, 12.4vw, 12rem); font-weight: 500; line-height: .86; letter-spacing: -.04em; }
 /* Cada línea es una máscara: el texto sube desde abajo. El relleno evita recortar tildes y colas de letras con la interlínea apretada */
 .lp-line { display: block; overflow: hidden; padding: .1em .06em .16em 0; margin: -.1em -.06em -.16em 0; white-space: nowrap; }
 .lp-line > span { display: block; }
 
 .lp-hero { min-height: calc(100dvh - 150px); display: flex; flex-direction: column; justify-content: space-between; gap: 40px; padding: calc(var(--header-h) + 24px) 0 28px; }
-.lp-hero-foot, .lp-hero-go { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; }
-.lp-hero-foot { justify-content: space-between; }
+.lp-hero-go { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; }
 .lp-hero-go p { margin: 0; color: var(--text-muted); }
-.lp-scroll { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 12px; letter-spacing: .02em; text-transform: uppercase; color: var(--stone); }
-.lp-scroll svg { animation: lp-bob 1.8s ease-in-out infinite; }
-@keyframes lp-bob { 50% { transform: translateY(4px); } }
-
-/* Tira de pósters: dos copias idénticas y se desplaza la mitad, así el bucle no tiene salto */
-.lp-marquee { overflow: hidden; margin-inline: calc(var(--lp-pad) * -1); }
-.lp-marquee-track { display: flex; width: max-content; animation: lp-marquee 80s linear infinite; }
-.lp-marquee-set { display: flex; gap: 10px; margin: 0; padding: 0 10px 0 0; list-style: none; }
-.lp-marquee-set img { display: block; height: clamp(220px, 32vw, 400px); width: auto; aspect-ratio: 2 / 3; border-radius: 4px; user-select: none; }
-@keyframes lp-marquee { to { transform: translateX(-50%); } }
-
-.lp-statement { margin: 0; max-width: 21em; font-size: clamp(1.75rem, 4.8vw, 4.75rem); font-weight: 500; line-height: 1.02; letter-spacing: -.035em; text-wrap: pretty; }
 
 .lp-steps { margin: 0; padding: 0; list-style: none; border-bottom: 1px solid var(--border-strong); }
 .lp-step { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 6px 16px; padding: clamp(24px, 4vw, 44px) 0; border-top: 1px solid var(--border-strong); transition: opacity .3s ease; }
 .lp-n { padding-top: 1.1em; font-size: 12px; color: var(--stone); }
-.lp-step-t { font-size: clamp(2.5rem, 8.5vw, 8rem); font-weight: 500; line-height: .9; letter-spacing: -.05em; }
+.lp-step-t { font-size: clamp(2.5rem, 8.5vw, 8rem); font-weight: 500; line-height: .95; letter-spacing: -.04em; }
 .lp-step-p { grid-column: 2; max-width: 40ch; margin: 8px 0 0; color: var(--text-muted); }
 
-.lp-h2 { font-size: clamp(2.5rem, 8.2vw, 7.5rem); font-weight: 500; line-height: .9; letter-spacing: -.05em; }
-.lp-h2 > span { display: block; }
+.lp-h2 { font-size: clamp(2.5rem, 8.2vw, 7.5rem); font-weight: 500; line-height: .95; letter-spacing: -.04em; text-wrap: balance; }
 /* Ficha de ejemplo: el póster enmarcado con su luz de sala, y al lado lo mismo que muestra un resultado */
-.lp-sample { --tint: #10b981; position: relative; isolation: isolate; display: grid; gap: 36px; align-items: center; margin-top: clamp(40px, 6vw, 80px); }
-.lp-sample::before { content: ''; position: absolute; z-index: -1; top: 50%; left: 0; width: min(760px, 100%); aspect-ratio: 1; transform: translate(-16%, -50%); background: radial-gradient(closest-side, color-mix(in srgb, var(--tint) 26%, transparent), transparent); pointer-events: none; }
+.lp-sample { --tint: #f59e0b; position: relative; isolation: isolate; display: grid; gap: 36px; align-items: center; max-width: 1160px; margin: 0 auto; }
+.lp-sample-poster { position: relative; }
+.lp-sample-poster::before { content: ''; position: absolute; z-index: -1; top: 50%; left: 50%; width: 760px; aspect-ratio: 1; transform: translate(-50%, -50%); opacity: var(--glow, 1); background: radial-gradient(closest-side, color-mix(in srgb, var(--tint) 26%, transparent), transparent); pointer-events: none; }
 .lp-sample-poster { width: min(64vw, 400px); }
 .lp-sample-info { display: grid; gap: 18px; min-width: 0; }
+.lp-sample-note { max-width: 34ch; margin: 0; color: var(--text-muted); }
 .lp-sample-text { max-width: 58ch; color: var(--text-muted); }
-.lp-sample-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 6px; padding-top: 18px; border-top: 1px solid var(--border-strong); }
 
-.lp-logos-text { max-width: 24em; margin: 0 0 clamp(28px, 4vw, 48px); font-size: clamp(1.5rem, 3vw, 2.75rem); line-height: 1.12; letter-spacing: -.03em; text-wrap: balance; }
+.lp-logos-text { max-width: 40ch; margin: 20px 0 32px; font-size: 1.0625rem; color: var(--text-muted); }
 .lp-logos ul { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .lp-logos img { display: block; height: 56px; width: auto; border-radius: 4px; }
 
@@ -708,11 +694,19 @@ a.mp-saved:hover { color: var(--text); }
 .lp-cta-text { max-width: 40ch; font-size: 1.0625rem; color: var(--text-muted); }
 .lp-cta-actions { display: flex; flex-wrap: wrap; gap: 12px; }
 .lp-cta-btn { height: 64px; padding: 0 36px; font-size: 1.0625rem; }
+/* La flecha se asoma hacia donde lleva: el enlace baja, el botón entra */
+.lp-cta-btn svg { transition: translate .15s ease-out; }
+@media (hover: hover) {
+  a.lp-cta-btn:hover svg { translate: 0 3px; }
+  button.lp-cta-btn:hover svg { translate: 3px 0; }
+}
 
 .lp-wordmark { margin: 24px 0 -.12em; font-size: 27vw; font-weight: 500; line-height: .8; letter-spacing: -.07em; color: #1a1a24; user-select: none; pointer-events: none; }
 
+/* También según el alto: el botón tiene que verse sin bajar */
+.lp-hero .lp-display { font-size: clamp(2.75rem, min(12.4vw, (100svh - 400px) / 2.6), 12rem); }
 @media (max-width: 699px) {
-  .lp-hero .lp-display { font-size: 13.6vw; }
+  .lp-hero .lp-display { font-size: 13vw; }
 }
 @media (min-width: 700px) {
   .lp-sample { grid-template-columns: minmax(260px, 400px) minmax(0, 1fr); gap: clamp(40px, 7vw, 110px); }
@@ -722,9 +716,31 @@ a.mp-saved:hover { color: var(--text); }
   .lp-step { grid-template-columns: 80px minmax(0, 1fr) minmax(0, .55fr); align-items: end; }
   .lp-step-p { grid-column: auto; margin: 0 0 .6em; }
 }
-@media (hover: hover) {
-  .lp-steps:hover .lp-step { opacity: .4; }
-  .lp-steps .lp-step:hover { opacity: 1; }
+
+/* Del muro a la elegida. En reposo (sin movimiento): una fila, la frase y la ficha */
+.lp-wall { overflow: hidden; margin-inline: calc(var(--lp-pad) * -1); }
+.lp-wall ul { display: flex; justify-content: center; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.lp-wall ul:not(:first-child) { display: none; }
+.lp-wall li { flex: none; }
+.lp-wall img { display: block; height: clamp(220px, 32vw, 400px); width: auto; aspect-ratio: 2 / 3; border-radius: 4px; user-select: none; }
+.lp-pick-line { max-width: 1400px; margin: 100px auto 60px; font-size: clamp(2.5rem, 7.6vw, 7rem); line-height: .95; text-wrap: balance; }
+.lp-pick-line > span { display: block; }
+@media (prefers-reduced-motion: no-preference) and (min-height: 560px) {
+  .lp-pick::after { content: ''; display: block; height: 130vh; }
+  .lp-pick-pin { position: sticky; top: 0; }
+  .lp-wall { position: absolute; top: 0; left: 0; right: 0; height: 100svh; display: grid; align-content: space-between; gap: 10px; }
+  .lp-wall ul:not(:first-child) { display: flex; }
+  .lp-wall img { height: calc((100svh - 20px) / 3); }
+  .lp-wall-chosen { visibility: hidden; }
+  .lp-pick-line { position: absolute; z-index: 2; inset: 0 0 auto; height: 100svh; margin: 0 auto; display: grid; align-content: center; text-align: center; pointer-events: none; }
+  .lp-sample { z-index: 1; grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .lp-sample-poster { display: grid; place-content: center; grid-template-columns: min(66vw, 340px, calc((100svh - 180px) / 1.45)); width: 100%; height: 100svh; padding-top: 40px; }
+}
+@media (prefers-reduced-motion: no-preference) and (min-height: 560px) and (min-width: 900px) {
+  .lp-pick-pin { height: 100svh; }
+  .lp-sample { height: 100svh; padding-top: var(--header-h); grid-template-columns: auto minmax(0, 1fr); gap: clamp(40px, 7vw, 110px); }
+  .lp-sample-info { gap: clamp(8px, 2svh, 18px); }
+  .lp-sample-poster { width: auto; height: auto; padding: 0; grid-template-columns: min(400px, calc((100svh - 180px) / 1.45)); }
 }
 
 /* ---------- Inicio de sesión con correo ---------- */
@@ -811,6 +827,5 @@ a.mp-saved:hover { color: var(--text); }
 
 /* Movimiento reducido: sin animaciones CSS (las de GSAP se controlan con gsap.matchMedia) */
 @media (prefers-reduced-motion: reduce) {
-  .lp-marquee-track, .lp-scroll svg { animation: none !important; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }

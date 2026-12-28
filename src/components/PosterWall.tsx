@@ -1,7 +1,7 @@
 import DriftWall from './DriftWall';
 import { driftItem, showcase } from '../data';
 
-const wall = showcase.map(driftItem); // 24 bastan para llenar el muro
+const wall = showcase.slice(0, 24).map(driftItem); // 24 bastan para llenar el muro
 
 // Mural de pósters que flota de fondo (Login). `scrim` oscurece la zona donde va el texto.
 export default function PosterWall({ scrim }: Readonly<{ scrim: string }>) {

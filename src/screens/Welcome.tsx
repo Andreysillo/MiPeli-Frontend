@@ -1,20 +1,19 @@
-import { Fragment, useLayoutEffect, useMemo, useRef, type MouseEvent } from 'react';
+import { useLayoutEffect, useRef, type MouseEvent } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowDown, ArrowRight } from '@phosphor-icons/react';
 import Button from '../components/Button';
 import { FramedPoster, Imdb, Reasons, WatchOn, countryName, dotted, genreName, runtime } from '../components/Movie';
-import { idOf, platforms, sample, showcase, type Showcase } from '../data';
+import { idOf, platforms, sample, showcase } from '../data';
 import { loadSnapshot, readySnapshot } from '../history';
 import type { Rec } from '../recommend';
-import { splitWords } from '../words';
 import { useApp } from '../store';
 import { useRemote } from '../useRemote';
 
 gsap.registerPlugin(ScrollTrigger);
 
-// Landing informativa. Referencia: 14islands.com (tipografía enorme y apretada con una línea gris de contrapunto, tira de pósters a sangre,
-// secciones muy separadas, texto que se enciende al hacer scroll). Los colores son los de la app: la única nota de color es el botón rojo, al inicio (baja) y al final (entra).
+// Landing informativa. Referencia: 14islands.com (tipografía enorme y apretada con una línea gris de contrapunto, secciones
+// muy separadas). Los colores son los de la app: la única nota de color es el botón rojo, al inicio (baja) y al final (entra).
 // Todo el movimiento va dentro de gsap.matchMedia: con prefers-reduced-motion queda la página estática.
 
 // El botón de la portada baja hasta el acceso sin prisa, para que se vea lo que hay en medio (el navegador lo recorre todo en 1 s).
@@ -27,7 +26,7 @@ const tour = (e: MouseEvent) => {
   const pos = { y: window.scrollY };
   const listening = new AbortController();
   const tween = gsap.to(pos, {
-    y: pos.y + target.getBoundingClientRect().top - header, duration: 3.5, ease: 'sine.inOut',
+    y: pos.y + target.getBoundingClientRect().top - header, duration: 4.5, ease: 'sine.inOut',
     onUpdate: () => window.scrollTo({ top: pos.y, behavior: 'instant' }),
     onComplete: () => { listening.abort(); location.hash = 'start'; },
   });
@@ -46,92 +45,143 @@ function Hero() {
   useLayoutEffect(() => {
     const mm = gsap.matchMedia();
     mm.add('(prefers-reduced-motion: no-preference)', () => {
-      gsap.from('.lp-line > span', { yPercent: 115, duration: 1.2, ease: 'power4.out', stagger: 0.12, delay: 0.15 });
-      gsap.from('.lp-fade', { opacity: 0, y: 12, duration: 0.9, ease: 'power3.out', stagger: 0.1, delay: 0.75 });
+      gsap.from('.lp-line > span', { yPercent: 115, duration: 0.7, ease: 'power4.out', stagger: 0.06 });
     }, root);
     return () => mm.revert();
   }, []);
 
   return (
     <section ref={root} className="lp-hero">
-      <p className="lp-eyebrow lp-fade"><b>{t.landing.kicker}</b><span>{t.landing.intro}</span></p>
+      <p className="lp-intro">{t.landing.intro}</p>
       <h1 className="lp-display">
         {lines.map((line, i) => {
           const cls = i === lines.length - 1 ? 'lp-line lp-dim' : 'lp-line';
           return <span key={line} className={cls}><span>{line}</span></span>;
         })}
       </h1>
-      <div className="lp-hero-foot lp-fade">
-        <div className="lp-hero-go">
-          <a className="btn btn-primary lp-cta-btn" href="#start" onClick={tour}>{t.landing.cta}<ArrowDown size={20} weight="bold" aria-hidden /></a>
-          <p>{t.landing.free}</p>
-        </div>
-        <p className="lp-scroll"><ArrowDown size={14} weight="bold" aria-hidden />{t.landing.scroll}</p>
+      <div className="lp-hero-go">
+        <a className="btn btn-primary lp-cta-btn" href="#start" onClick={tour}>{t.landing.cta}<ArrowDown size={20} weight="bold" aria-hidden /></a>
+        <p>{t.landing.free}</p>
       </div>
     </section>
   );
 }
 
-function PosterRow({ movies }: Readonly<{ movies: Showcase[] }>) {
-  return (
-    <ul className="lp-marquee-set">
-      {movies.map(m => <li key={m.id}><img src={m.poster} alt="" width={400} height={600} draggable={false} /></li>)}
-    </ul>
-  );
-}
+// El muro: los pósters de la portada en tres filas, con la película de la ficha en el centro de la segunda. Aquí se ven chicos: basta w342
+const small = showcase.map(m => ({ id: m.id, poster: m.poster.replace('/w500/', '/w342/') }));
+const CHOSEN = { id: sample.es.id, poster: small[0].poster }; // solo guarda el sitio: encima va el póster enmarcado de la ficha
+const WALL = [0, 1, 2].map(row => {
+  const posters = small.filter((_, i) => i % 3 === row);
+  return row === 1 ? [...posters.slice(0, 6), CHOSEN, ...posters.slice(6)] : posters;
+});
 
-const MARQUEE = showcase.filter((_, i) => i % 2 === 0); // 12 pósters
+// Sitio de un elemento dentro de otro. offset* no cuenta las transformaciones, así que vale aunque la animación vaya por la mitad
+const within = (el: HTMLElement, root: HTMLElement) => {
+  let x = 0;
+  let y = 0;
+  for (let node: HTMLElement | null = el; node && node !== root; node = node.offsetParent as HTMLElement | null) {
+    x += node.offsetLeft;
+    y += node.offsetTop;
+  }
+  return { x, y, w: el.offsetWidth, h: el.offsetHeight };
+};
 
-// Tira de pósters a sangre que avanza sola y se acelera con la velocidad del scroll
-function Marquee() {
-  const track = useRef<HTMLDivElement>(null);
+// De un muro de opciones a una sola: al bajar, los demás pósters se apagan y el elegido se enmarca y abre su ficha. Es lo que hace MiPeli.
+// La ficha usa las mismas piezas que un resultado real. Pedir las plataformas de hoy también despierta la API (en Render se duerme).
+// Sin movimiento (o en pantallas muy bajas) queda quieto: una fila de pósters, la frase y la ficha
+function Pick() {
+  const { st, t } = useApp();
+  const root = useRef<HTMLElement>(null);
+  const [line, dim] = t.landing.pickTitle;
+  const base = sample[st.lang];
+  const ids = [idOf(base)];
+  const today = useRemote(() => loadSnapshot(ids, st.lang), st.lang, () => readySnapshot(ids, st.lang)).data?.[0];
+  const m: Rec = { ...base, platforms: today?.platforms ?? base.platforms, flags: [], reasons: [{ kind: 'liked', ref: 'Interstellar' }, { kind: 'mood', ref: 'mind' }] };
 
-  useLayoutEffect(() => {
-    const anim = track.current?.getAnimations()[0];
-    if (!anim) return; // con movimiento reducido el CSS no la anima
-    const speed = { rate: 1 };
-    const trigger = ScrollTrigger.create({
-      onUpdate: self => {
-        speed.rate = 1 + Math.min(Math.abs(self.getVelocity()) / 400, 8);
-        anim.playbackRate = speed.rate;
-        gsap.to(speed, { rate: 1, duration: 1.2, ease: 'power2.out', overwrite: true, onUpdate: () => { anim.playbackRate = speed.rate; } });
-      },
-    });
-    return () => { trigger.kill(); gsap.killTweensOf(speed); };
-  }, []);
-
-  return (
-    <div className="lp-marquee" aria-hidden>
-      <div ref={track} className="lp-marquee-track">
-        <PosterRow movies={MARQUEE} />
-        <PosterRow movies={MARQUEE} />
-      </div>
-    </div>
-  );
-}
-
-// Frase que se va encendiendo palabra por palabra mientras haces scroll
-function Statement() {
-  const { t } = useApp();
-  const ref = useRef<HTMLParagraphElement>(null);
-  const words = useMemo(() => splitWords(t.landing.statement), [t.landing.statement]);
+  const facts = dotted(m.year, countryName(m.country, st.lang), runtime(m.runtime), m.genres.map(g => genreName(g, st.lang)).join(', '));
 
   useLayoutEffect(() => {
     const mm = gsap.matchMedia();
-    mm.add('(prefers-reduced-motion: no-preference)', () => {
-      gsap.fromTo(ref.current!.querySelectorAll('.lp-w'), { opacity: 0.16 }, {
-        opacity: 1, ease: 'none', stagger: 0.12,
-        scrollTrigger: { trigger: ref.current, start: 'top 82%', end: 'bottom 55%', scrub: true },
+    mm.add({ move: '(prefers-reduced-motion: no-preference) and (min-height: 560px)', wide: '(min-width: 900px)' }, ctx => {
+      const { move, wide } = ctx.conditions!;
+      if (!move) return;
+      const section = root.current!;
+      const find = (selector: string) => section.querySelector<HTMLElement>(selector)!;
+      const pin = find('.lp-pick-pin');
+      const frame = find('.mp-frame');
+      const img = find('.mp-frame img');
+      // El póster enmarcado sale del hueco del muro: se mide cuánto hay que moverlo, y se recorta el marco para que al inicio sea un póster más.
+      // Son funciones para que ScrollTrigger las vuelva a medir si cambia el tamaño de la ventana
+      const gap = () => {
+        const a = within(img, pin);
+        const b = within(find('.lp-wall-chosen'), pin);
+        return { x: b.x + b.w / 2 - a.x - a.w / 2, y: b.y + b.h / 2 - a.y - a.h / 2, scale: b.w / a.w };
+      };
+      const inFrame = () => within(img, frame.parentElement!);
+      const origin = () => { const i = inFrame(); return `${i.x + i.w / 2 - frame.offsetLeft}px ${i.y + i.h / 2 - frame.offsetTop}px`; };
+      const crop = () => {
+        const i = inFrame();
+        const left = i.x - frame.offsetLeft + 1; // 1px hacia adentro: por el redondeo asomaría el paspartú
+        const top = i.y - frame.offsetTop + 1;
+        return `inset(${top}px ${frame.offsetWidth - left - i.w + 2}px ${frame.offsetHeight - top - i.h + 2}px ${left}px)`;
+      };
+
+      // Al entrar, el muro pasa de encendido a fondo de la frase
+      gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: section, start: 'top 75%', end: 'top top', scrub: true } })
+        .fromTo('.lp-wall', { opacity: 1 }, { opacity: 0.3 }, 0)
+        .fromTo(frame, { opacity: 1 }, { opacity: 0.3 }, 0)
+        .fromTo('.lp-pick-line > span', { opacity: 0 }, { opacity: 1, duration: 0.25 }, 0.25);
+
+      // Con la escena fija: se va la frase, se enciende la elegida, se apagan las demás, se enmarca y aparece su ficha
+      const scene = gsap.timeline({
+        defaults: { ease: 'none' },
+        scrollTrigger: { trigger: section, start: 'top top', end: () => `+=${section.offsetHeight - pin.offsetHeight}`, scrub: true, invalidateOnRefresh: true },
       });
-    });
+      scene
+        .fromTo(frame, { opacity: 0.3 }, { opacity: 1, duration: 0.16, immediateRender: false }, 0.08)
+        .to('.lp-pick-line', { autoAlpha: 0, y: -40, duration: 0.16 }, 0.1)
+        .to('.lp-wall ul', { opacity: 0, duration: 0.28 }, 0.2)
+        .fromTo(frame, { x: () => gap().x, y: () => gap().y, scale: () => gap().scale, transformOrigin: origin }, { x: 0, y: 0, scale: 1, duration: 0.4, ease: 'power2.inOut' }, 0.28)
+        .fromTo(frame, { clipPath: crop }, { clipPath: 'inset(-70px -70px -70px -70px)', duration: 0.2 }, 0.5)
+        .fromTo('.lp-sample', { '--glow': 0 }, { '--glow': 1, duration: 0.25 }, 0.55)
+        .to({}, { duration: 0.12 }, 0.88); // un respiro con la ficha completa
+      // En teléfono la ficha va debajo del póster y se lee bajando
+      if (wide) {
+        gsap.set('.lp-sample-info > *', { autoAlpha: 0, y: 24 });
+        scene.to('.lp-sample-info > *', { autoAlpha: 1, y: 0, duration: 0.14, stagger: 0.02, ease: 'power2.out' }, 0.62);
+      }
+    }, root);
     return () => mm.revert();
-  }, [words]);
+  }, []);
 
   return (
-    <section className="lp-sec lp-in">
-      <p ref={ref} className="lp-statement">
-        {words.map(({ word, key }) => <Fragment key={key}><span className="lp-w">{word}</span>{' '}</Fragment>)}
-      </p>
+    <section ref={root} className="lp-pick" aria-labelledby="lp-pick-line">
+      <div className="lp-pick-pin">
+        <div className="lp-wall" aria-hidden>
+          {WALL.map(row => (
+            <ul key={row[0].id}>
+              {row.map(p => (
+                <li key={p.id} className={p === CHOSEN ? 'lp-wall-chosen' : undefined}>
+                  <img src={p.poster} alt="" width={342} height={513} loading="lazy" decoding="async" draggable={false} />
+                </li>
+              ))}
+            </ul>
+          ))}
+        </div>
+        <h2 id="lp-pick-line" className="lp-pick-line"><span>{line}</span><span className="lp-dim">{dim}</span></h2>
+        <article className="lp-sample">
+          <div className="lp-sample-poster"><FramedPoster m={m} /></div>
+          <div className="lp-sample-info">
+            <p className="lp-sample-note">{t.landing.sampleNote}</p>
+            <h3 className="mp-spec-title">{m.title}</h3>
+            <p className="mp-label tnum">{facts}</p>
+            <p className="lp-sample-text">{m.overview}</p>
+            <Reasons m={m} />
+            <WatchOn m={m} big label={t.watchNow} />
+            <div><Imdb m={m} /></div>
+          </div>
+        </article>
+      </div>
     </section>
   );
 }
@@ -140,7 +190,7 @@ function Steps() {
   const { t } = useApp();
   return (
     <section id="how" className="lp-sec lp-in" aria-labelledby="lp-how">
-      <h2 id="lp-how" data-reveal className="lp-label">{t.landing.howLabel}</h2>
+      <h2 id="lp-how" data-reveal className="lp-head">{t.landing.howLabel}</h2>
       <ol className="lp-steps">
         {t.landing.steps.map((s, i) => (
           <li key={s.title} data-reveal className="lp-step">
@@ -154,39 +204,11 @@ function Steps() {
   );
 }
 
-// Una ficha de verdad, con las mismas piezas de los resultados: lo que recibe quien hace la encuesta. Pedir las plataformas de hoy
-// también despierta la API (en Render se duerme), así quien baja leyendo llega a la encuesta con el servidor listo
-function Sample() {
-  const { st, t } = useApp();
-  const [title, dim] = t.landing.showTitle;
-  const base = sample[st.lang];
-  const ids = [idOf(base)];
-  const today = useRemote(() => loadSnapshot(ids, st.lang), st.lang, () => readySnapshot(ids, st.lang)).data?.[0];
-  const m: Rec = { ...base, platforms: today?.platforms ?? base.platforms, flags: [], reasons: [{ kind: 'mood', ref: 'tension' }, { kind: 'liked', ref: 'Oldboy' }] };
-  return (
-    <section className="lp-sec lp-in" aria-labelledby="lp-show">
-      <h2 id="lp-show" data-reveal className="lp-h2"><span>{title}</span><span className="lp-dim">{dim}</span></h2>
-      <article className="lp-sample">
-        <div data-reveal className="lp-sample-poster"><FramedPoster m={m} /></div>
-        <div data-reveal className="lp-sample-info">
-          <p className="mp-cap tnum">{dotted(m.year, countryName(m.country, st.lang), runtime(m.runtime))}</p>
-          <h3 className="mp-spec-title">{m.title}</h3>
-          <p className="mp-label">{m.genres.map(g => genreName(g, st.lang)).join(' · ')}</p>
-          <p className="lp-sample-text">{m.overview}</p>
-          <Reasons m={m} />
-          <WatchOn m={m} big label={t.watchNow} />
-          <div className="lp-sample-foot"><Imdb m={m} /><span className="mp-label">{t.landing.sampleNote}</span></div>
-        </div>
-      </article>
-    </section>
-  );
-}
-
 function Platforms() {
   const { t } = useApp();
   return (
     <section id="platforms" className="lp-sec lp-in lp-logos" aria-labelledby="lp-plat">
-      <h2 id="lp-plat" data-reveal className="lp-label">{t.landing.platformsLabel}</h2>
+      <h2 id="lp-plat" data-reveal className="lp-h2">{t.landing.platformsTitle}</h2>
       <p data-reveal className="lp-logos-text">{t.landing.platformsText}</p>
       <ul data-reveal>
         {Object.entries(platforms).map(([name, { logo }]) => <li key={name}><img src={logo} alt={name} height={56} loading="lazy" /></li>)}
@@ -237,10 +259,8 @@ export default function Welcome() {
   return (
     <section className="mp-screen lp">
       <Hero />
-      <Marquee />
-      <Statement />
+      <Pick />
       <Steps />
-      <Sample />
       <Platforms />
       <Cta />
     </section>
