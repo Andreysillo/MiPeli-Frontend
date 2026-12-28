@@ -120,4 +120,16 @@ ok(recommend(base, [...famous11, gem])[9].id === 110, 'una poco conocida entra e
 ok(recommend(base, [...famous11, { ...gem, imdb: 6 }]).at(-1)!.id === 110, 'si su nota es baja, no');
 ok(recommend(base, [...famous11, { ...gem, year: 1947 }]).at(-1)!.id === 110, 'si es antigua y no es un clásico, tampoco');
 
+// Navideñas y superhéroes bajan si ninguna favorita lo es; las navideñas no en familia
+const comedy = (id: number): Movie => ({ ...filler(id), genres: ['Comedia'] }); // la familia no admite crimen ni thriller
+const xmas: Movie = { ...comedy(140), tags: ['christmas'] };
+const plain: Movie = { ...comedy(141), imdb: 8 };
+const order = (a: Partial<Answers>, extra: Movie[] = []) => recommend({ ...base, ...a }, [xmas, plain, ...extra]).map(m => m.id);
+ok(order({})[0] === 141, 'una navideña baja');
+ok(order({ company: 'family', moods: [] })[0] === 140, 'en familia, no');
+const hero: Movie = { ...comedy(142), tags: ['superhero'] };
+const fan: Movie = { ...comedy(143), tags: ['superhero'] };
+ok(order({ liked: ['143'] }, [{ ...hero, imdb: 9.5 }, fan])[0] === 142, 'si una favorita es de superhéroes, no bajan');
+ok(order({ company: 'family', moods: [] }, [{ ...hero, imdb: 9.5 }])[0] !== 142, 'superhéroes bajan también en familia');
+
 console.log('recommend: ok');

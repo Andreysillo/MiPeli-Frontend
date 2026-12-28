@@ -39,6 +39,7 @@ async function find([title, year]: [string, number]): Promise<Movie> {
 
 const pct = (n: number, d: number) => (d ? `${Math.round((100 * n) / d)} %` : '-');
 const reasonText = (r: Rec) => r.reasons.map(x => `${x.kind}: ${x.ref}`).join('; ');
+const tagText = (m: Movie) => (m.tags?.length ? ' · ' + m.tags.join(', ') : '');
 
 async function run(p: Profile) {
   const favs = await Promise.all(p.favorites.map(find));
@@ -65,7 +66,7 @@ async function run(p: Profile) {
       + ` · IMDb medio: ${(top.reduce((s, m) => s + (m.imdb ?? 0), 0) / Math.max(1, top.filter(m => m.imdb).length)).toFixed(1)}`
       + ` · Con marcas: ${top.filter(m => m.flags.length).length}`, '',
     '| # | Película | IMDb | Votos TMDB | Géneros | Por qué | Relevancia (1-5) |', '|---|---|---|---|---|---|---|',
-    ...top.map((m, i) => `| ${i + 1} | ${m.title} (${m.year ?? '?'}) | ${m.imdb ?? '-'} | ${m.votes ?? '-'} | ${m.genres.join(', ')} | ${reasonText(m)} | |`), '',
+    ...top.map((m, i) => `| ${i + 1} | ${m.title} (${m.year ?? '?'}) | ${m.imdb ?? '-'} | ${m.votes ?? '-'} | ${m.genres.join(', ')}${tagText(m)} | ${reasonText(m)} | |`), '',
   ];
   console.log(lines.join('\n'));
 }

@@ -39,6 +39,10 @@ const NO_RATING = 6.5;
 const OLD_YEAR = 1970;
 const CLASSIC = 8.2;
 const OLD_PENALTY = 1.5;
+// Navideñas y de superhéroes son nicho: bajan si ninguna favorita lo es (Last Christmas en romance, Avengers en épica).
+// Las navideñas no bajan con "acurrucarme" ni en familia: ahí Mi pobre angelito y Elf sí van
+const NICHE_PENALTY = 1.5;
+const COZY_TAGS = ['christmas'];
 // TMDB la recomienda a partir de esa elegida (viaAnchors): pesa como tener mucho en común
 const VIA_ANCHOR = 1;
 
@@ -129,6 +133,9 @@ export function recommend(a: Answers, movies: Movie[]): Rec[] {
   const fitsMood = (m: Movie) => a.moods.length === 0
     || a.moods.some(k => (REQUIRED[k] ?? genresOf(k)).some(g => m.genres.includes(g)));
   const dated = (m: Movie) => isOld(m) && !likesOld && (m.imdb ?? 0) < CLASSIC;
+  const cozy = a.company === 'family' || a.moods.includes('cozy');
+  const wanted = (tag: string) => favorites.some(f => f.tags?.includes(tag)) || (cozy && COZY_TAGS.includes(tag));
+  const niche = (m: Movie) => (m.tags ?? []).some(t => !wanted(t));
 
   const rank = (m: Movie) => {
     const hits = anchors.filter(x => x.m.id !== m.id)
@@ -140,7 +147,8 @@ export function recommend(a: Answers, movies: Movie[]): Rec[] {
       + Math.min(2, m.genres.filter(g => moodGenres.has(g)).length) * 1.6
       + taste
       + m.genres.filter(g => rules.boost.includes(g)).length * 0.5
-      - (dated(m) ? OLD_PENALTY : 0);
+      - (dated(m) ? OLD_PENALTY : 0)
+      - (niche(m) ? NICHE_PENALTY : 0);
 
     const reasons: Reason[] = [];
     if (best && m.director && m.director === best.other.director) reasons.push({ kind: 'director', ref: best.other.title });
