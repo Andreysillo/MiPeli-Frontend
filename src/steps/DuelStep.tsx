@@ -1,19 +1,22 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Question } from '@phosphor-icons/react';
 import gsap from 'gsap';
 import Button from '../components/Button';
 import { idOf, posterOf, type Movie } from '../data';
-import { loadDuels, readyDuels } from '../survey';
+import { duelsKey, loadDuels, readyDuels } from '../survey';
 import { dotted } from '../components/Movie';
 import { useRemote } from '../useRemote';
 import { useApp } from '../store';
 import StepHeader from './StepHeader';
 
-// Paso 3: cuatro duelos de pósters, la señal más fuerte de la encuesta. La ganadora suma a duelPicks; "No conozco ninguna" no suma nada.
-// Los pares vienen del backend: mientras llegan se ven dos pósters vacíos; si fallan, se puede reintentar o saltar el paso.
+// Paso 4: cuatro duelos de pósters, la señal más fuerte de la encuesta. La ganadora suma a duelPicks; "No conozco ninguna" no suma nada.
+// Los pares vienen del backend según el ánimo, la compañía y lo que evita: mientras llegan se ven dos pósters vacíos; si fallan,
+// se puede reintentar o saltar el paso. Si las respuestas cambiaron desde los últimos duelos, se empieza de cero.
 export default function DuelStep({ onDone }: Readonly<{ onDone: () => void }>) {
-  const { st, t } = useApp();
-  const { data: duels, failed, retry } = useRemote(() => loadDuels(st.lang), st.lang, () => readyDuels(st.lang));
+  const { st, set, t } = useApp();
+  const key = duelsKey(st);
+  const { data: duels, failed, retry } = useRemote(() => loadDuels(st), key, () => readyDuels(st));
+  useEffect(() => { if (st.duelsFor !== key) set({ duelsFor: key, duelIdx: 0, duelPicks: [] }); }, [key, st.duelsFor, set]);
 
   // Sin pares (el backend omite los que no pudo traer) es lo mismo que un error: no hay nada que elegir
   if (failed || duels?.length === 0) {

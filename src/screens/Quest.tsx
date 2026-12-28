@@ -47,10 +47,13 @@ export default function Quest() {
   const qi = Math.min(st.qi, steps.length - 1);
   const kind = steps[qi];
   const isLast = qi >= steps.length - 1;
-  // Pide los duelos y las sugerencias al abrir la encuesta: llegan mientras contesta los primeros pasos (y despiertan a la API).
-  // Si fallan, cada paso lo vuelve a intentar y ofrece reintentar
-  useEffect(() => { loadDuels(st.lang).catch(() => {}); loadSuggestions(st.lang).catch(() => {}); }, [st.lang]);
-  const next = () => set(isLast ? { screen: 'loading', questActive: false } : { qi: qi + 1 });
+  // Pide las sugerencias al abrir la encuesta (y despierta a la API), y los duelos al terminar el contexto, que es cuando ya se
+  // sabe el ánimo y la compañía. Si fallan, cada paso lo vuelve a intentar y ofrece reintentar
+  useEffect(() => { loadSuggestions(st.lang).catch(() => {}); }, [st.lang]);
+  const next = () => {
+    if (kind === 'context') loadDuels(st).catch(() => {});
+    set(isLast ? { screen: 'loading', questActive: false } : { qi: qi + 1 });
+  };
   // El ánimo es la única pregunta obligatoria; en las opcionales sin respuesta el botón dice "Omitir"
   let nextLabel = t.next;
   if (isLast) nextLabel = t.seeResult;

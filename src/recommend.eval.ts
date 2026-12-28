@@ -1,28 +1,29 @@
-// Prueba de calidad de la recomendación con 10 perfiles fijos: `npm run eval > eval.md` (usa API_URL o la API de producción).
+// Prueba de calidad de la recomendación con 11 perfiles fijos: `npm run eval > eval.md` (usa API_URL o la API de producción).
 // Sigue el mismo camino que la app (favoritas de /search, loadCandidates, recommend) y saca el top 10 de cada perfil con unas
 // métricas; la relevancia la puntúa una persona de 1 a 5 en la columna vacía. Sirve para comparar antes y después de cada cambio.
 import { api } from './api';
 import { fromSearch, idOf, type Movie, type Platform, type SearchResult } from './data';
 import { recommend, type Answers, type Rec } from './recommend';
-import { loadCandidates, type Company, type Mood } from './survey';
+import { loadCandidates, loadDuels, type Company, type Mood } from './survey';
 
 type Profile = {
-  name: string; moods: Mood[]; company: Company; favorites: [string, number][]; duel: (0 | 1)[];
+  name: string; moods: Mood[]; company: Company; favorites: [string, number][];
   ownedPlatforms?: Platform[]; maxRuntime?: number; avoid?: string[];
 };
 
 // Gustos distintos entre sí; favoritas como [título, año] para encontrarlas con /search
 const profiles: Profile[] = [
-  { name: 'Ciencia ficción cerebral', moods: ['mind'], company: 'solo', duel: [0, 1, 0, 1], favorites: [['Interstellar', 2014], ['Arrival', 2016], ['Inception', 2010]] },
-  { name: 'Comedia con amigos', moods: ['laugh'], company: 'friends', duel: [1, 1, 0, 0], favorites: [['Superbad', 2007], ['The Hangover', 2009], ['Step Brothers', 2008]], ownedPlatforms: ['Netflix', 'Prime Video'] },
-  { name: 'Familia', moods: ['cozy'], company: 'family', duel: [0, 0, 1, 1], favorites: [['Coco', 2017], ['Paddington 2', 2017], ['Toy Story', 1995]], ownedPlatforms: ['Disney+'] },
-  { name: 'Terror', moods: ['scare'], company: 'friends', duel: [1, 0, 1, 0], favorites: [['Hereditary', 2018], ['Get Out', 2017], ['The Conjuring', 2013]] },
-  { name: 'Thriller coreano', moods: ['tension'], company: 'solo', duel: [1, 0, 0, 1], favorites: [['Parasite', 2019], ['Oldboy', 2003], ['Memories of Murder', 2003]] },
-  { name: 'Romance en pareja', moods: ['feel'], company: 'couple', duel: [0, 1, 1, 0], favorites: [['Before Sunrise', 1995], ['La La Land', 2016], ['Pride & Prejudice', 2005]], ownedPlatforms: ['HBO Max', 'Netflix'] },
-  { name: 'Épica', moods: ['epic'], company: 'friends', duel: [1, 1, 1, 1], favorites: [['Mad Max: Fury Road', 2015], ['Gladiator', 2000], ['The Lord of the Rings: The Fellowship of the Ring', 2001]] },
-  { name: 'Mezcla rara', moods: ['feel', 'laugh'], company: 'couple', duel: [0, 0, 0, 0], favorites: [['Amélie', 2001], ['Spirited Away', 2001], ['The Grand Budapest Hotel', 2014]] },
-  { name: 'Algo profundo', moods: ['real'], company: 'solo', duel: [1, 0, 1, 0], favorites: [['Requiem for a Dream', 2000], ['City of God', 2002], ['American History X', 1998]] },
-  { name: 'Suspenso corto', moods: ['tension', 'epic'], company: 'solo', duel: [0, 1, 0, 0], favorites: [['The Dark Knight', 2008], ['Se7en', 1995], ['Zodiac', 2007]], maxRuntime: 130, avoid: ['Terror'] },
+  { name: 'Ciencia ficción cerebral', moods: ['mind'], company: 'solo', favorites: [['Interstellar', 2014], ['Arrival', 2016], ['Inception', 2010]] },
+  { name: 'Comedia con amigos', moods: ['laugh'], company: 'friends', favorites: [['Superbad', 2007], ['The Hangover', 2009], ['Step Brothers', 2008]], ownedPlatforms: ['Netflix', 'Prime Video'] },
+  { name: 'Familia', moods: ['cozy'], company: 'family', favorites: [['Coco', 2017], ['Paddington 2', 2017], ['Toy Story', 1995]], ownedPlatforms: ['Disney+'] },
+  { name: 'Terror', moods: ['scare'], company: 'friends', favorites: [['Hereditary', 2018], ['Get Out', 2017], ['The Conjuring', 2013]] },
+  { name: 'Thriller coreano', moods: ['tension'], company: 'solo', favorites: [['Parasite', 2019], ['Oldboy', 2003], ['Memories of Murder', 2003]] },
+  { name: 'Romance en pareja', moods: ['feel'], company: 'couple', favorites: [['Before Sunrise', 1995], ['La La Land', 2016], ['Pride & Prejudice', 2005]], ownedPlatforms: ['HBO Max', 'Netflix'] },
+  { name: 'Épica', moods: ['epic'], company: 'friends', favorites: [['Mad Max: Fury Road', 2015], ['Gladiator', 2000], ['The Lord of the Rings: The Fellowship of the Ring', 2001]] },
+  { name: 'Mezcla rara', moods: ['feel', 'laugh'], company: 'couple', favorites: [['Amélie', 2001], ['Spirited Away', 2001], ['The Grand Budapest Hotel', 2014]] },
+  { name: 'Algo profundo', moods: ['real'], company: 'solo', favorites: [['Requiem for a Dream', 2000], ['City of God', 2002], ['American History X', 1998]] },
+  { name: 'Profundo e íntimo', moods: ['real'], company: 'solo', favorites: [['Aftersun', 2022], ['Manchester by the Sea', 2016], ['The Father', 2020]] },
+  { name: 'Suspenso corto', moods: ['tension', 'epic'], company: 'solo', favorites: [['The Dark Knight', 2008], ['Se7en', 1995], ['Zodiac', 2007]], maxRuntime: 130, avoid: ['Terror'] },
 ];
 
 const TOP = 10;
@@ -39,9 +40,14 @@ async function find([title, year]: [string, number]): Promise<Movie> {
 const pct = (n: number, d: number) => (d ? `${Math.round((100 * n) / d)} %` : '-');
 const reasonText = (r: Rec) => r.reasons.map(x => `${x.kind}: ${x.ref}`).join('; ');
 
-async function run(p: Profile, duels: [Movie, Movie][]) {
+async function run(p: Profile) {
   const favs = await Promise.all(p.favorites.map(find));
-  const picks = duels.map((pair, i) => pair[p.duel[i] ?? 0]);
+  const duels = await loadDuels({ moods: p.moods, company: p.company, avoid: p.avoid ?? [], lang: 'es', duelSeed: 0 });
+  // En cada duelo elige como alguien coherente: la que comparte más géneros con sus favoritas
+  const full = await api<Movie[]>(`/movies?${q({ ids: favs.map(idOf).join(','), lang: 'es' })}`);
+  const liked = full.flatMap(m => m.genres);
+  const near = (m: Movie) => m.genres.filter(g => liked.includes(g)).length / Math.max(1, m.genres.length);
+  const picks = duels.map(([a, b]) => (near(b) > near(a) ? b : a));
   const answers: Answers = {
     moods: p.moods, maxRuntime: p.maxRuntime ?? null, company: p.company, avoid: p.avoid ?? [],
     duelPicks: picks.map(idOf), liked: favs.map(idOf), boosted: [], disliked: [], seen: [], ownedPlatforms: p.ownedPlatforms ?? [],
@@ -64,9 +70,8 @@ async function run(p: Profile, duels: [Movie, Movie][]) {
   console.log(lines.join('\n'));
 }
 
-const duels = await api<[Movie, Movie][]>('/survey/duels?lang=es');
 console.log('# Prueba de recomendación\n');
 for (const p of profiles) {
-  await run(p, duels);
+  await run(p);
   await sleep(6500); // POST /recommend admite 10 por minuto
 }

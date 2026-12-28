@@ -21,6 +21,9 @@ export type State = {
   picked: Record<string, Movie>;
   useful: 'up' | 'down' | null;
   questSteps: Step[]; qi: number; duelIdx: number; questActive: boolean;
+  // Los duelos de esta encuesta (survey.ts): duelSeed los cambia en cada una; duelsFor es la clave de los que se contestaron,
+  // y si las respuestas cambian (volvió y cambió el ánimo), los duelos se rehacen desde cero
+  duelSeed: number; duelsFor: string;
   // Encuestas guardadas de la cuenta (history.ts, en el backend) y la que se está viendo (null: todavía sin guardar).
   // runsStatus: idle sin sesión; mientras no estén 'ready' no se guarda nada, para no pisar las del backend
   runs: Run[]; runId: string | null; runsStatus: 'idle' | 'loading' | 'ready' | 'failed';
@@ -34,6 +37,7 @@ export type State = {
 // runId: la encuesta nueva todavía no está guardada.
 export const blankSurvey = () => ({
   questSteps: [] as Step[], qi: 0, duelIdx: 0, questActive: false, runId: null as string | null, snapshot: false,
+  duelSeed: Math.random(), duelsFor: '',
   moods: [] as Mood[], maxRuntime: null as number | null, company: 'solo' as Company,
   duelPicks: [] as string[], liked: [] as string[], boosted: [] as string[], disliked: [] as string[], seen: [] as string[],
 });

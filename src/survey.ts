@@ -38,7 +38,7 @@ export const companyRules: Record<Company, { boost: string[]; ban: string[] }> =
 
 // Géneros que se pueden evitar (en TMDB: without_genres) y duraciones máximas en minutos (with_runtime.lte; null = sin límite)
 export const avoidOptions = [
-  'Terror', 'Romance', 'Animación', 'Documental', 'Ciencia ficción', 'Acción', 'Comedia', 'Drama', 'Thriller', 'Crimen',
+  'Terror', 'Romance', 'Animación', 'Ciencia ficción', 'Acción', 'Comedia', 'Drama', 'Thriller', 'Crimen',
   'Misterio', 'Aventura', 'Fantasía', 'Familia', 'Música', 'Western', 'Bélica', 'Historia',
 ];
 export const runtimeOptions: (number | null)[] = [100, 130, null];
@@ -61,11 +61,20 @@ function once<T>(key: string, fetch: () => Promise<T> = () => api<T>(key)): Prom
   }
   return p;
 }
-const duelsPath = (lang: Lang) => `/survey/duels?lang=${lang}`;
+// Los duelos salen de lo ya contestado (ánimo, compañía, lo que evita) y cambian en cada encuesta: duelSeed es nuevo en cada
+// una (blankSurvey), así una encuesta nueva con las mismas respuestas pide otros. La clave también dice para qué se armaron (duelsFor).
+type DuelAsk = Pick<Answers, 'moods' | 'company' | 'avoid'> & { lang: Lang; duelSeed: number };
+const duelsPath = (s: DuelAsk) => {
+  const q = new URLSearchParams({ lang: s.lang, company: s.company });
+  for (const m of s.moods) q.append('moods', m);
+  for (const g of s.avoid) q.append('avoid', g);
+  return `/survey/duels?${q}`;
+};
+export const duelsKey = (s: DuelAsk) => `${duelsPath(s)}#${s.duelSeed}`;
+export const loadDuels = (s: DuelAsk) => once<[Movie, Movie][]>(duelsKey(s), () => api(duelsPath(s)));
+export const readyDuels = (s: DuelAsk) => ready.get(duelsKey(s)) as [Movie, Movie][] | undefined;
 const suggestionsPath = (lang: Lang) => `/survey/suggestions?lang=${lang}`;
-export const loadDuels = (lang: Lang) => once<[Movie, Movie][]>(duelsPath(lang));
 export const loadSuggestions = (lang: Lang) => once<Movie[]>(suggestionsPath(lang));
-export const readyDuels = (lang: Lang) => ready.get(duelsPath(lang)) as [Movie, Movie][] | undefined;
 export const readySuggestions = (lang: Lang) => ready.get(suggestionsPath(lang)) as Movie[] | undefined;
 
 // Las candidatas de la recomendación (POST /recommend): el backend las filtra y recommend.ts las ordena.

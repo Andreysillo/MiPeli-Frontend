@@ -12,7 +12,7 @@ El backend ([MiPeli-Backend](https://github.com/Andreysillo/MiPeli-Backend)) ent
 |---|---|---|
 | `POST /recommend` | Público, para que los invitados también reciban recomendaciones | 10 por minuto |
 | `GET /search?q=&lang=` | Público | 60 por minuto |
-| `GET /survey/duels?lang=`, `GET /survey/suggestions?lang=` | Público | 30 por minuto |
+| `GET /survey/duels?lang=&moods=&company=&avoid=`, `GET /survey/suggestions?lang=` | Público | 30 por minuto |
 | `GET /movies?ids=&lang=&watch=` (hasta 50 ids, 10 con `watch=true`; sección 8) | Público | 30 por minuto |
 | `GET`, `POST /surveys`, `PATCH`, `DELETE /surveys/{id}` (sección 8) | `Authorization: Bearer <idToken>` | |
 | `GET /health`, `GET /health/db` | Público (Render y el monitor externo) | |
@@ -39,7 +39,7 @@ Al pasar el límite responde `429` con `Retry-After` (expuesto por CORS): el fro
 | `maxRuntime` | Minutos máximos o `null` | Paso 2 | `with_runtime.lte` |
 | `company` | `solo`, `couple`, `friends`, `family` | Paso 2 | `family` excluye terror, thriller y crimen (`without_genres`); las demás suman géneros |
 | `avoid[]` | Géneros a evitar | Paso 2 (se guarda) | `without_genres` |
-| `duelPicks[]` | Ganadoras de los duelos | Paso 3 | Anclas de peso 0,6 |
+| `duelPicks[]` | Ganadoras de los duelos | Paso 4 | Anclas de peso 0,6 |
 | `liked[]` | Favoritas escritas o tocadas (máx. 3) | Paso 4 | Anclas de peso 1 |
 | `boosted[]` | "Más como esta" desde los resultados | Afinar | Anclas de peso 0,8; la película sigue en la lista |
 | `seen[]`, `disliked[]` | "Ya la vi", "No me interesa" | Afinar | Se excluyen |
@@ -70,7 +70,7 @@ El frontend las puntúa y las ordena (`recommend.ts`); de ahí salen `Rec` = `Mo
 
 Orden: primero las que cumplen todas las restricciones (sin `flags`), cada grupo por puntaje. Las que incumplen solo salen si no alcanzan las que sí cumplen, y siempre marcadas.
 
-Además: los duelos (4 pares con contraste de tono, época y estilo), las sugerencias de favoritas y la búsqueda de títulos. Los da el backend: `GET /survey/duels` devuelve 4 pares `[Candidate, Candidate]` y `GET /survey/suggestions` una lista de `Candidate`, ambas curadas en `app/catalog.py`; `GET /search` devuelve hasta 8 `{ id, title, year, poster }`, ordenados por número de votos, buscando en español y en inglés.
+Además: los duelos, las sugerencias de favoritas y la búsqueda de títulos. Los da el backend: `GET /survey/duels` devuelve hasta 4 pares `[Candidate, Candidate]` armados con lo ya contestado (ánimo, compañía, lo que evita): películas muy conocidas de cada ánimo (3000 votos o más, nota 7 o más), emparejadas al azar con la que menos géneros comparte y una sola por saga, así cambian en cada encuesta (sin ánimo, los 4 fijos de `app/catalog.py`). `GET /survey/suggestions` da una lista curada de `Candidate`; `GET /search` devuelve hasta 8 `{ id, title, year, poster }`, ordenados por número de votos, buscando en español y en inglés.
 
 ## 3. Algoritmo propuesto (solo TMDB)
 
@@ -155,7 +155,7 @@ Cada cuenta guarda hasta 30 encuestas en el backend (MongoDB Atlas; al pasar el 
 
 - **Cliente:** `src/api.ts` (timeout de 45 s por el arranque en frío; errores `rate`, `network` y `http`). La URL sale de `API_URL` en `.env`; vacía, la de producción.
 - **Búsqueda:** espera 300 ms después de la última tecla y cancela la llamada anterior (`AbortController`), para no llegar al límite de 60 por minuto.
-- **Duelos y sugerencias:** se piden al abrir la encuesta, una vez por idioma; con huecos de póster mientras cargan y un error con "Reintentar" (los duelos también se pueden saltar).
+- **Duelos y sugerencias:** las sugerencias se piden al abrir la encuesta, una vez por idioma; los duelos al terminar el contexto, con esas respuestas y una semilla nueva por encuesta (si después cambia el ánimo, los duelos empiezan de cero); con huecos de póster mientras cargan y un error con "Reintentar" (los duelos también se pueden saltar).
 - **Recomendación:** la pantalla de carga espera `POST /recommend` (y al menos la animación). Las candidatas se guardan en memoria por idioma y filtros: afinar reordena sin llamar; cambiar el idioma o un filtro vuelve a pedir. Con `429` dice cuánto esperar; si la API no responde, "Reintentar".
 - **Sin plataformas en CR:** con "Recomiéndame donde sea" muchas candidatas llegan con `platforms = []`; la ficha dice "No está en streaming en Costa Rica".
 - **Encuestas guardadas:** `/surveys` y `/movies` (sección 8). La privacidad de FAQ y Contacto ya lo cuenta.
