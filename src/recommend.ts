@@ -39,6 +39,8 @@ const VIA_ANCHOR = 1;
 // La saga por el título, como en el backend (duels.py): "Batman: Hush", "El Padrino II" y "Toy Story 4" son de la de su primera.
 // ponytail: heurística por título; si se cuelan sagas con otros nombres, que el backend mande belongs_to_collection de TMDB
 export const saga = (title: string) => title.split(':')[0].trim().replace(/(\s+(\d+|[IVX]+))+$/, '').toLowerCase();
+// La colección de TMDB si la tiene ("A todos los chicos" y su secuela no se parecen por el título); si no, el título
+const sagaOf = (m: Movie) => (m.collection ? `c${m.collection}` : saga(m.title));
 
 // Variedad: como mucho 2 del mismo director (el backend trae las de los directores de las favoritas: sin tope, con Interestelar
 // y El Origen sería todo Nolan) y 1 por saga (que no sea todo Batman). Las que sobran bajan al final, en su orden
@@ -48,7 +50,7 @@ function spread(recs: Rec[]) {
   const directors = new Map<string, number>(), sagas = new Map<string, number>();
   const first: Rec[] = [], later: Rec[] = [];
   for (const r of recs) {
-    const s = saga(r.title);
+    const s = sagaOf(r);
     const byDirector = r.director ? directors.get(r.director) ?? 0 : 0;
     if (byDirector >= MAX_PER_DIRECTOR || (sagas.get(s) ?? 0) >= MAX_PER_SAGA) {
       later.push(r);
@@ -86,6 +88,8 @@ export function recommend(a: Answers, movies: Movie[]): Rec[] {
   const anchors = [...a.liked.map(id => ({ id, w: 1 })), ...a.boosted.map(id => ({ id, w: 0.8 })), ...a.duelPicks.map(id => ({ id, w: 0.6 }))]
     .flatMap(({ id, w }) => { const m = movies.find(x => idOf(x) === id); return m ? [{ m, w }] : []; });
   const known = new Set([...a.liked, ...a.duelPicks, ...a.seen, ...a.disliked]); // ya elegidas, vistas o descartadas: no se repiten
+  // Quien elige El señor de los anillos en un duelo probablemente ya vio la saga: no se recomienda nada de ella
+  const duelSagas = new Set(anchors.filter(x => a.duelPicks.includes(idOf(x.m))).map(x => sagaOf(x.m)));
   const moodGenres = new Set(a.moods.flatMap(genresOf));
   const rules = companyRules[a.company];
   const banned = new Set([...a.avoid, ...rules.ban]);
@@ -116,7 +120,7 @@ export function recommend(a: Answers, movies: Movie[]): Rec[] {
 
   // Primero las que cumplen todo lo pedido (plataformas y duración), cada grupo por puntaje; luego variedad y directores
   const { first, later } = spread(movies
-    .filter(m => !known.has(idOf(m)) && !m.genres.some(g => banned.has(g)))
+    .filter(m => !known.has(idOf(m)) && !m.genres.some(g => banned.has(g)) && !duelSagas.has(sagaOf(m)))
     .map(rank)
     .sort((x, y) => x.rec.flags.length - y.rec.flags.length || y.score - x.score)
     .map(r => r.rec));

@@ -79,4 +79,16 @@ const offGenre = { ...ghibli, genres: ['Acción'] };
 const noSlot = recommend({ ...base, liked: [COCO] }, [byId(COCO), ...[50, 51, 52, 53, 54].map(filler), offGenre]).map(m => m.id);
 ok(noSlot.at(-1) === 40, 'si no comparte género con la favorita, no entra por el director');
 
+// La colección de TMDB manda sobre el título: dos de la misma colección con títulos distintos son una saga
+const boys = (id: number, title: string): Movie => ({ ...byId(SEVEN), id, title, director: `B${id}`, imdb: 9, collection: 99 });
+const coll = recommend(base, [boys(60, 'A todos los chicos de los que me enamoré'), boys(61, 'A todos los chicos: P. D.'), weak]).map(m => m.id);
+ok(coll[0] === 60 && coll[1] === 7, 'la colección de TMDB cuenta como saga');
+
+// Lo que es de la saga de una ganadora de los duelos no se recomienda (probablemente ya la vio)
+const fellowship: Movie = { ...byId(SEVEN), id: 70, title: 'La comunidad del anillo', collection: 119 };
+const kingReturn: Movie = { ...byId(SEVEN), id: 71, title: 'El retorno del rey', director: 'PJ', collection: 119 };
+const afterDuel = recommend({ ...base, duelPicks: ['70'] }, [fellowship, kingReturn, weak]).map(m => m.id);
+ok(!afterDuel.includes(71) && afterDuel.includes(7), 'no se recomienda la saga de una ganadora de los duelos');
+ok(recommend(base, [kingReturn, weak]).some(m => m.id === 71), 'sin ese duelo, sí');
+
 console.log('recommend: ok');
