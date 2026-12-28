@@ -131,6 +131,8 @@ vercel.json           Vercel build and security headers (CSP, nosniff, frame-anc
 scripts/smoke.mjs     smoke test with the vercel.json headers (npm run smoke)
 src/
   main.tsx            mounts <App />
+  intro.ts            runs in the <head>: decides whether the landing opens with the white curtain
+  curtain.ts          lifts that curtain once the page is mounted (markup in index.html, motion in global.css)
   App.tsx             shell: header (nav, My profile, language), current screen, confirmation notices, toast
   auth.ts             session: the functions the app uses; downloads firebase.ts separately so the landing doesn't wait for it
   firebase.ts         Firebase Authentication: Google, email/password, reset, sign out, session listener

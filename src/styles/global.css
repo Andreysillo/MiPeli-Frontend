@@ -33,7 +33,7 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; }
-html { color-scheme: dark; }
+html { color-scheme: dark; scrollbar-gutter: stable; } /* el hueco de la barra queda reservado: nada salta cuando el telón o un aviso bloquean el scroll */
 body {
   background: var(--bg);
   color: var(--text);
@@ -202,6 +202,29 @@ html:has(.lp) { scroll-padding-top: calc(var(--header-h) + 8px); }
 .mp-confirm-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 12px; }
 @keyframes mp-pop { from { opacity: 0; transform: translateY(18px) scale(.96); } }
 @keyframes mp-fade { from { opacity: 0; } }
+
+/* ---------- Telón de la entrada ---------- */
+/* Blanco con el logo; al subir, el borde es una curva difuminada que destapa primero las esquinas. Todo es transform: no depende de que
+   el hilo principal esté libre. El blanco es una elipse centrada en el borde de arriba: en reposo la pantalla cabe en su parte sólida
+   (la esquina de abajo queda al 71 % del radio) y basta subirla su propio alto para que salga */
+#curtain { display: none; }
+.intro { overflow: hidden; background: var(--text); transition: background-color .4s ease .6s; }
+.intro.lift { background: var(--bg); }
+.intro #curtain { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; overflow: hidden; }
+#curtain::before {
+  content: ''; position: absolute; top: 0; left: 50%; width: 180vw; height: 220vh; margin-left: -90vw; will-change: transform;
+  background: radial-gradient(50% 100% at 50% 0, var(--text) 72%, rgba(244, 244, 244, .93) 76%, rgba(244, 244, 244, .74) 81%, rgba(244, 244, 244, .45) 87%, rgba(244, 244, 244, .17) 93%, rgba(244, 244, 244, .04) 97%, rgba(244, 244, 244, 0) 100%);
+}
+/* En vertical, una elipse más ancha: con la de arriba la curva saldría puntiaguda */
+@media (orientation: portrait) { #curtain::before { width: 260vw; height: 168vh; margin-left: -130vw; } }
+#curtain span { position: relative; overflow: hidden; width: clamp(150px, 15vw, 230px); }
+#curtain svg { display: block; width: 100%; fill: var(--on-light); animation: curtain-logo .8s var(--ease-out) .1s backwards; }
+.lift #curtain { pointer-events: none; }
+.lift #curtain::before { animation: curtain-lift 1.5s cubic-bezier(.5, 0, .35, 1) .1s both; }
+.lift #curtain svg { animation: curtain-logo-out .45s cubic-bezier(.6, 0, .8, .3) both; }
+@keyframes curtain-logo { from { transform: translateY(110%); } }
+@keyframes curtain-logo-out { to { transform: translateY(-110%); } }
+@keyframes curtain-lift { to { transform: translateY(-100%); } }
 
 /* Reiniciar: botón discreto junto al paso actual */
 .mp-step-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }

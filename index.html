@@ -12,10 +12,15 @@
   <meta property="og:description" content="Respondes unas preguntas y te decimos qué película ver esta noche, y en qué plataforma verla.">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://image.tmdb.org">
+  <script src="/intro.js"></script>
   <link rel="stylesheet" href="/main.css">
 </head>
 <body>
   <div id="root"></div>
+  <!-- El telón de la entrada (src/curtain.ts). El logo va dibujado, no escrito: así no espera a la fuente -->
+  <div id="curtain" aria-hidden="true">
+    <span><svg viewBox="8.0 -72.9 266.9 75.1"><path d="M8 0V-71H25.5L45.1 -16L64.7 -71H82.2V0H69.2V-49L51.3 -0.1H38.9L21 -49V0ZM93.7 0V-53.4H106.5V0ZM93.5 -60.5V-71.9H106.8V-60.5ZM118.1 0V-71H145.6Q158.1 -71 165.1 -65Q172.1 -59 172.1 -48.4Q172.1 -41.3 168.9 -36.2Q165.7 -31 159.8 -28.3Q153.9 -25.6 145.6 -25.6H131.1V0ZM131.1 -36.9H145Q151.6 -36.9 155.1 -39.8Q158.7 -42.7 158.7 -48.4Q158.7 -54 155.2 -56.8Q151.6 -59.7 145 -59.7H131.1ZM203.1 1.2Q195.1 1.2 189.2 -2.2Q183.3 -5.7 180.1 -12Q176.9 -18.3 176.9 -26.7Q176.9 -35.1 180.1 -41.4Q183.3 -47.6 189.2 -51.1Q195 -54.6 202.8 -54.6Q210.4 -54.6 216.2 -51.2Q221.9 -47.8 225 -41.4Q228.1 -35 228.1 -26V-23.1H190.2Q190.6 -16.1 194 -12.6Q197.5 -9 203.2 -9Q207.5 -9 210.3 -11Q213.2 -12.9 214.3 -16.4L227.4 -15.6Q225.2 -7.8 218.8 -3.3Q212.3 1.2 203.1 1.2ZM190.2 -31.7H214.9Q214.5 -38.2 211.2 -41.4Q207.9 -44.5 202.8 -44.5Q197.7 -44.5 194.3 -41.2Q191 -37.9 190.2 -31.7ZM248.4 0Q242.6 0 239.1 -3Q235.6 -6 235.6 -12.6V-71H248.4V-13.9Q248.4 -11.9 249.5 -10.9Q250.5 -9.9 252.4 -9.9H256.3V0ZM261.8 0V-53.4H274.6V0ZM261.6 -60.5V-71.9H274.9V-60.5Z"/></svg></span>
+  </div>
   <script type="module" src="/main.js"></script>
 </body>
 </html>

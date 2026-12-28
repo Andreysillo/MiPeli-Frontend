@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type ComponentType } from 'react';
+import { useEffect, useLayoutEffect, useRef, type ComponentType } from 'react';
 import { ArrowCounterClockwise, CheckCircle, Globe, SignOut, UserCircle, type Icon } from '@phosphor-icons/react';
 import ConfirmDialog from './components/ConfirmDialog';
 import Footer from './components/Footer';
@@ -7,6 +7,7 @@ import Reveal from './components/Reveal';
 import { StoreContext, blankSurvey, useStore, type Confirm, type Screen, type State } from './store';
 import type { Fate } from './i18n';
 import { signOutUser } from './auth';
+import { raiseCurtain } from './curtain';
 import Welcome from './screens/Welcome';
 import Login from './screens/Login';
 import Quest from './screens/Quest';
@@ -65,6 +66,8 @@ export default function App() {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     mainRef.current?.focus({ preventScroll: true });
   }, [st.screen, st.qi]);
+
+  useEffect(() => { raiseCurtain(); }, []);
 
   return (
     <StoreContext.Provider value={store}>

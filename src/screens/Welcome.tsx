@@ -3,6 +3,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowDown, ArrowRight } from '@phosphor-icons/react';
 import Button from '../components/Button';
+import { curtainUp } from '../curtain';
 import { FramedPoster, Imdb, WatchOn, countryName, dotted, genreName, runtime } from '../components/Movie';
 import { idOf, platforms, sample, showcase, type Movie } from '../data';
 import { loadSnapshot, readySnapshot } from '../history';
@@ -44,7 +45,8 @@ function Hero() {
   useLayoutEffect(() => {
     const mm = gsap.matchMedia();
     mm.add('(prefers-reduced-motion: no-preference)', () => {
-      gsap.from('.lp-line > span', { yPercent: 115, duration: 0.7, ease: 'power4.out', stagger: 0.06 });
+      const rise = gsap.from('.lp-line > span', { yPercent: 115, duration: 0.9, ease: 'power4.out', stagger: 0.08, paused: true });
+      curtainUp.then(() => rise.play());
     }, root);
     return () => mm.revert();
   }, []);

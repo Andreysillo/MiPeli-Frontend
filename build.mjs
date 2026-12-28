@@ -9,7 +9,7 @@ const dev = process.argv.includes('--dev');
 const firebaseKeys = ['FIREBASE_API_KEY', 'FIREBASE_AUTH_DOMAIN', 'FIREBASE_PROJECT_ID', 'FIREBASE_APP_ID'];
 
 const options = {
-  entryPoints: ['src/main.tsx', 'index.html', 'favicon.svg'],
+  entryPoints: ['src/main.tsx', 'src/intro.ts', 'index.html', 'favicon.svg'],
   bundle: true,
   loader: { '.html': 'copy', '.svg': 'copy', '.woff2': 'file', '.png': 'file', '.jpg': 'file' },
   // Módulos y no un solo archivo: lo que se pide con import() (Firebase) sale aparte, con hash en el nombre
