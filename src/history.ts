@@ -43,6 +43,10 @@ export const deleteRemote = async (id: string) => api<void>(path(id), { method: 
 // Todas las de la cuenta: se llama antes de borrar el usuario de Firebase
 export const deleteAllRemote = async () => api<void>('/surveys', { method: 'DELETE', token: await idToken() });
 
+// "¿Te sirvieron las recomendaciones?": anónima, no lleva la cuenta ni el token. El id es nuevo en cada encuesta; repetirlo la reemplaza
+export type Rating = { id: string; useful: boolean };
+export const sendRating = (rating: Rating & { movies: number[] } & Pick<Answers, 'moods' | 'company'>) => api<void>('/feedback', { method: 'POST', body: rating });
+
 // Películas por id, guardadas en memoria por idioma: las miniaturas del perfil y las elegidas de una encuesta que se reabre.
 // Se piden solo las que falten, en tandas de MAX_IDS (el tope del backend). Las que TMDB no encuentra no vuelven.
 const MAX_IDS = 50;
@@ -61,7 +65,7 @@ export async function loadMovies(ids: string[], lang: Lang): Promise<Record<stri
   return knownMovies(ids, lang);
 }
 
-// Lo que se recomendó en una encuesta guardada (sus `titles`, hasta 10), con dónde verlo hoy en CR y la nota: /movies?watch=true.
+// Lo que se recomendó en una encuesta guardada (sus `titles`, hasta 10) o en una lista compartida, con dónde verlo hoy en CR y la nota: /movies?watch=true.
 // En memoria por idioma y lista, para no volver a pedirla al cambiar de pantalla y regresar.
 const snapshots = new Map<string, Movie[]>();
 const snapKey = (ids: string[], lang: Lang) => `${lang}:${ids.join(',')}`;

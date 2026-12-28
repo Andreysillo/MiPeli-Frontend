@@ -3,11 +3,13 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowDown, ArrowRight } from '@phosphor-icons/react';
 import Button from '../components/Button';
-import CountUp from '../components/CountUp';
-import { genreName } from '../components/Movie';
-import { contactInfo, platforms, showcase, type Showcase } from '../data';
+import { FramedPoster, Imdb, Reasons, WatchOn, countryName, dotted, genreName, runtime } from '../components/Movie';
+import { idOf, platforms, sample, showcase, type Showcase } from '../data';
+import { loadSnapshot, readySnapshot } from '../history';
+import type { Rec } from '../recommend';
 import { splitWords } from '../words';
 import { useApp } from '../store';
+import { useRemote } from '../useRemote';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -126,64 +128,43 @@ function Steps() {
   );
 }
 
-// Tarjeta de ejemplo: el póster ocupa toda la tarjeta y se desliza dentro de su marco al hacer scroll
-function ExampleCard({ m }: Readonly<{ m: Showcase }>) {
-  const { st } = useApp();
-  const img = useRef<HTMLImageElement>(null);
-
-  useLayoutEffect(() => {
-    const mm = gsap.matchMedia();
-    mm.add('(prefers-reduced-motion: no-preference)', () => {
-      gsap.fromTo(img.current, { yPercent: -8 }, {
-        yPercent: 8, ease: 'none',
-        scrollTrigger: { trigger: img.current!.parentElement, start: 'top bottom', end: 'bottom top', scrub: true },
-      });
-    });
-    return () => mm.revert();
-  }, []);
-
-  return (
-    <li data-reveal className="lp-card">
-      <div className="lp-card-img"><img ref={img} src={m.poster} alt="" width={400} height={600} loading="lazy" /></div>
-      <p className="lp-card-cap">{m.title} <span className="lp-dim">— {genreName(m.genre, st.lang)}</span></p>
-    </li>
-  );
-}
-
-const EXAMPLES = showcase.filter(m => m.id === 670 || m.id === 843); // Oldboy e In the Mood for Love
-
-function Showcase() {
-  const { t } = useApp();
+// Una ficha de verdad, con las mismas piezas de los resultados: lo que recibe quien hace la encuesta. Pedir las plataformas de hoy
+// también despierta la API (en Render se duerme), así quien baja leyendo llega a la encuesta con el servidor listo
+function Sample() {
+  const { st, t } = useApp();
   const [title, dim] = t.landing.showTitle;
+  const base = sample[st.lang];
+  const ids = [idOf(base)];
+  const today = useRemote(() => loadSnapshot(ids, st.lang), st.lang, () => readySnapshot(ids, st.lang)).data?.[0];
+  const m: Rec = { ...base, platforms: today?.platforms ?? base.platforms, flags: [], reasons: [{ kind: 'mood', ref: 'tension' }, { kind: 'liked', ref: 'Oldboy' }] };
   return (
-    <section className="lp-sec lp-in">
-      <h2 data-reveal className="lp-h2"><span>{title}</span><span className="lp-dim">{dim}</span></h2>
-      <ul className="lp-pair">
-        {EXAMPLES.map(m => <ExampleCard key={m.id} m={m} />)}
-      </ul>
+    <section className="lp-sec lp-in" aria-labelledby="lp-show">
+      <h2 id="lp-show" data-reveal className="lp-h2"><span>{title}</span><span className="lp-dim">{dim}</span></h2>
+      <article className="lp-sample">
+        <div data-reveal className="lp-sample-poster"><FramedPoster m={m} /></div>
+        <div data-reveal className="lp-sample-info">
+          <p className="mp-cap tnum">{dotted(m.year, countryName(m.country, st.lang), runtime(m.runtime))}</p>
+          <h3 className="mp-spec-title">{m.title}</h3>
+          <p className="mp-label">{m.genres.map(g => genreName(g, st.lang)).join(' · ')}</p>
+          <p className="lp-sample-text">{m.overview}</p>
+          <Reasons m={m} />
+          <WatchOn m={m} big label={t.watchNow} />
+          <div className="lp-sample-foot"><Imdb m={m} /><span className="mp-label">{t.landing.sampleNote}</span></div>
+        </div>
+      </article>
     </section>
   );
 }
 
-function Numbers() {
+function Platforms() {
   const { t } = useApp();
   return (
-    <section id="numbers" className="lp-sec lp-in" aria-labelledby="lp-nums">
-      <h2 id="lp-nums" data-reveal className="lp-label">{t.landing.statsLabel}</h2>
-      <ul className="lp-stats">
-        {t.landing.stats.map(s => (
-          <li key={s.label} data-reveal className="lp-stat">
-            <span className="lp-stat-n"><CountUp value={s.value} /></span>
-            <span className="lp-stat-l">{s.label}</span>
-          </li>
-        ))}
+    <section id="platforms" className="lp-sec lp-in lp-logos" aria-labelledby="lp-plat">
+      <h2 id="lp-plat" data-reveal className="lp-label">{t.landing.platformsLabel}</h2>
+      <p data-reveal className="lp-logos-text">{t.landing.platformsText}</p>
+      <ul data-reveal>
+        {Object.entries(platforms).map(([name, { logo }]) => <li key={name}><img src={logo} alt={name} height={56} loading="lazy" /></li>)}
       </ul>
-      <div data-reveal className="lp-logos">
-        <p className="lp-label">{t.landing.platformsLabel}</p>
-        <ul>
-          {Object.entries(platforms).map(([name, { logo }]) => <li key={name}><img src={logo} alt={name} height={56} loading="lazy" /></li>)}
-        </ul>
-      </div>
     </section>
   );
 }
@@ -226,20 +207,6 @@ function Cta() {
   );
 }
 
-function Footer() {
-  const { t } = useApp();
-  return (
-    <footer className="lp-footer">
-      <nav className="lp-in" aria-label="MiPeli">
-        <a href="#faq">{t.faq}</a>
-        <a href="#contacto">{t.navContact}</a>
-        <a href={`mailto:${contactInfo.email}`} translate="no">{contactInfo.email}</a>
-      </nav>
-      <p className="lp-wordmark" aria-hidden translate="no">MiPeli</p>
-    </footer>
-  );
-}
-
 export default function Welcome() {
   return (
     <section className="mp-screen lp">
@@ -247,10 +214,9 @@ export default function Welcome() {
       <Marquee />
       <Statement />
       <Steps />
-      <Showcase />
-      <Numbers />
+      <Sample />
+      <Platforms />
       <Cta />
-      <Footer />
     </section>
   );
 }

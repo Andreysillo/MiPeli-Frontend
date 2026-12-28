@@ -15,6 +15,7 @@ El backend ([MiPeli-Backend](https://github.com/Andreysillo/MiPeli-Backend)) ent
 | `GET /survey/duels?lang=&moods=&company=&avoid=`, `GET /survey/suggestions?lang=` | Público | 30 por minuto |
 | `GET /movies?ids=&lang=&watch=` (hasta 50 ids, 10 con `watch=true`; sección 8) | Público | 30 por minuto |
 | `GET`, `POST /surveys`, `PATCH`, `DELETE /surveys/{id}` (sección 8) | `Authorization: Bearer <idToken>` | |
+| `POST /feedback` ("¿Te sirvieron las recomendaciones?"; sección 9) | Público y anónimo | 10 por minuto |
 | `GET /health`, `GET /health/db` | Público (Render y el monitor externo) | |
 
 Al pasar el límite responde `429` con `Retry-After` (expuesto por CORS): el frontend dice cuántos segundos esperar y no reintenta solo. El plan gratis de Render duerme la API tras 15 minutos sin uso y la primera llamada tarda ~30 s en despertarla; un monitor externo llama a `/health/db` para mantenerla despierta, y el frontend igual espera hasta 45 s y avisa a los 8 s que el servidor está despertando.
@@ -110,7 +111,7 @@ Además: los duelos, las sugerencias de favoritas y la búsqueda de títulos. Lo
 - La key de TMDB (y la de TasteDive y OMDb) viven solo en el backend, nunca en el bundle.
 - La CSP de `vercel.json` abre el host de imágenes de TMDB en `img-src` (`https://image.tmdb.org`) y la URL de la API en `connect-src`. Si cambia alguno, hay que actualizarla o el navegador bloquea pósters y llamadas.
 - TMDB es gratis para uso no comercial con atribución (logo y aviso en Contacto, ya puestos); si MiPeli llega a generar ingresos hace falta licencia comercial.
-- Las plataformas vienen de TMDB `watch/providers` y exigen atribuir a **JustWatch**; las notas de IMDb vienen de OMDb (CC BY-NC 4.0). Ambas atribuciones ya están en `src/components/Credits.tsx` y en la ficha.
+- Las plataformas vienen de TMDB `watch/providers` y exigen atribuir a **JustWatch**; las notas de IMDb vienen de OMDb (CC BY-NC 4.0). Ambas atribuciones ya están en `src/components/Credits.tsx`, en el pie de página y en la ficha.
 - El texto de privacidad (FAQ y Contacto) dice qué guarda el servidor: las encuestas de quien tiene sesión, no las respuestas de una recomendación. Si eso cambia, hay que actualizarlo.
 
 ## 6. Qué reemplazó qué en el frontend
@@ -160,4 +161,6 @@ Cada cuenta guarda hasta 30 encuestas en el backend (MongoDB Atlas; al pasar el 
 - **Duelos y sugerencias:** las sugerencias se piden al abrir la encuesta, una vez por idioma; los duelos al terminar el contexto, con esas respuestas y una semilla nueva por encuesta (si después cambia el ánimo, los duelos empiezan de cero); con huecos de póster mientras cargan y un error con "Reintentar" (los duelos también se pueden saltar).
 - **Recomendación:** la pantalla de carga espera `POST /recommend` (y al menos la animación). Las candidatas se guardan en memoria por idioma y filtros: afinar reordena sin llamar; cambiar el idioma o un filtro vuelve a pedir. Con `429` dice cuánto esperar; si la API no responde, "Reintentar".
 - **Sin plataformas en CR:** con "Recomiéndame donde sea" muchas candidatas llegan con `platforms = []`; la ficha dice "No está en streaming en Costa Rica".
+- **Valoración:** `POST /feedback` con `{ id, useful, movies, moods, company }`. El `id` es un UUID nuevo por encuesta, y repetirlo reemplaza la respuesta anterior. No lleva cuenta ni token. Si falla, el botón se desmarca y se avisa. En una encuesta guardada no se pregunta.
+- **Compartir:** el enlace es `#lista-<id>-<id>…` (hasta 10 ids de TMDB) y abre `screens/Shared.tsx`, que pide `GET /movies?watch=true`. No lleva las respuestas de quien comparte.
 - **Encuestas guardadas:** `/surveys` y `/movies` (sección 8). La privacidad de FAQ y Contacto ya lo cuenta.

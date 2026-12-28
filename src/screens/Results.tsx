@@ -1,14 +1,14 @@
 import { useEffect } from 'react';
 import { ArrowsClockwise, BookmarkSimple, ClockCounterClockwise, ShareNetwork, ThumbsDown, ThumbsUp } from '@phosphor-icons/react';
 import Button from '../components/Button';
+import MoviesById from '../components/MoviesById';
 import PosterGallery from '../components/PosterGallery';
 import { Imdb, Reasons, WatchOn, dotted, genreName, runtime } from '../components/Movie';
 import { idOf, posterAt } from '../data';
-import { loadSnapshot, readySnapshot, type Run } from '../history';
+import type { Run } from '../history';
 import { recommend, type Rec } from '../recommend';
-import { useApp } from '../store';
+import { listHash, useApp } from '../store';
 import { readyCandidates } from '../survey';
-import { useRemote } from '../useRemote';
 
 // Extra en formato índice: compacto, sin animación de ficha, pero con lo necesario para decidir
 function IndexRow({ m }: Readonly<{ m: Rec }>) {
@@ -66,30 +66,18 @@ function LiveResults() {
 function SavedResults() {
   const { st, set, t } = useApp();
   const run = st.runs.find(r => r.id === st.runId);
-  const ids = run?.titles ?? [];
-  const snap = useRemote(() => loadSnapshot(ids, st.lang), `${st.lang}:${ids.join(',')}`, () => readySnapshot(ids, st.lang));
   useEffect(() => { if (!run) set({ snapshot: false }); }, [run, set]);
   if (!run) return null;
-  if (snap.data) return <ResultsView recs={snap.data.map(m => ({ ...m, reasons: [], flags: [] }))} extras={[]} saved={run} />;
+  const recalc = <Button variant="secondary" icon={<ArrowsClockwise size={18} aria-hidden />} onClick={() => set({ snapshot: false })}>{t.recalc}</Button>;
   return (
-    <section className="mp-screen">
-      <div className="mp-content mp-container mp-page mp-stack" style={{ gap: 20, minHeight: '70vh', justifyContent: 'center' }}>
-        {snap.failed ? (
-          <>
-            <h1 className="mp-title" role="alert">{t.snapshotFailed}</h1>
-            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-              <Button onClick={snap.retry}>{t.retry}</Button>
-              <Button variant="secondary" icon={<ArrowsClockwise size={18} aria-hidden />} onClick={() => set({ snapshot: false })}>{t.recalc}</Button>
-            </div>
-          </>
-        ) : <p className="mp-label" role="status">{t.snapshotLoading}</p>}
-      </div>
-    </section>
+    <MoviesById ids={run.titles} loading={t.snapshotLoading} failed={t.snapshotFailed} action={recalc}>
+      {movies => <ResultsView recs={movies} extras={[]} saved={run} />}
+    </MoviesById>
   );
 }
 
 function ResultsView({ recs, extras, saved }: Readonly<{ recs: Rec[]; extras: Rec[]; saved?: Run }>) {
-  const { st, set, go, flash, redoSurvey, t } = useApp();
+  const { st, set, go, flash, redoSurvey, rate, t } = useApp();
   const titles = recs.map(idOf);
 
   // Los filtros dejaron la lista vacía: se ofrece quitarlos en lugar de mostrar una pantalla rota
@@ -112,15 +100,16 @@ function ResultsView({ recs, extras, saved }: Readonly<{ recs: Rec[]; extras: Re
   const moodList = new Intl.ListFormat(st.lang, { style: 'long', type: 'conjunction' }).format(st.moods.map(k => t.moodNames[k].name.toLowerCase()));
   const anchor = st.liked[0] ?? st.duelPicks[0];
   const lead = moodList ? t.because(moodList, anchor && st.picked[anchor]?.title) : '';
-  // Se comparte la lista (títulos y año) y no solo el enlace: la dirección lleva a la portada, no a estos resultados
+  // Se comparten los títulos y un enlace que abre estas mismas películas (screens/Shared.tsx)
   const share = () => {
-    const url = location.origin;
+    const url = `${location.origin}/${listHash(titles)}`;
     const text = `${recs.length === 1 ? t.tonightKick : t.yourMovies(recs.length)}:\n${recs.map(m => '• ' + dotted(m.title, m.year)).join('\n')}`;
     if (navigator.share) navigator.share({ title: 'MiPeli', text, url }).catch(() => {});
     else if (navigator.clipboard) navigator.clipboard.writeText(`${text}\n${url}`).then(() => flash(t.listCopied), () => flash(t.shareFallback + url));
     else flash(t.shareFallback + url);
   };
-  const rate = (v: 'up' | 'down') => set({ useful: st.useful === v ? null : v });
+  const ids = recs.map(m => m.id);
+  const liked = st.rating?.useful;
 
   return (
     <section className="mp-screen">
@@ -167,15 +156,20 @@ function ResultsView({ recs, extras, saved }: Readonly<{ recs: Rec[]; extras: Re
           )}
 
           <div data-reveal className="mp-card mp-stack" style={{ padding: 24, gap: 24 }}>
-            <div className="mp-stack" style={{ gap: 12 }}>
-              <h2 className="mp-h3">{t.usefulAsk}</h2>
-              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-                <Button variant="secondary" size="sm" aria-pressed={st.useful === 'up'} icon={<ThumbsUp size={18} weight={st.useful === 'up' ? 'fill' : 'regular'} aria-hidden />} onClick={() => rate('up')}>{t.useful}</Button>
-                <Button variant="secondary" size="sm" aria-pressed={st.useful === 'down'} icon={<ThumbsDown size={18} weight={st.useful === 'down' ? 'fill' : 'regular'} aria-hidden />} onClick={() => rate('down')}>{t.notUseful}</Button>
-                {st.useful && <span className="mp-label" role="status">{t.thanksFeedback}</span>}
-              </div>
-            </div>
-            <div style={{ height: 1, background: 'var(--border)' }} />
+            {/* Solo de la encuesta recién hecha: una guardada ya se pudo valorar ese día */}
+            {!saved && (
+              <>
+                <div className="mp-stack" style={{ gap: 12 }}>
+                  <h2 className="mp-h3">{t.usefulAsk}</h2>
+                  <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+                    <Button variant="secondary" size="sm" aria-pressed={liked === true} icon={<ThumbsUp size={18} weight={liked === true ? 'fill' : 'regular'} aria-hidden />} onClick={() => rate(true, ids)}>{t.useful}</Button>
+                    <Button variant="secondary" size="sm" aria-pressed={liked === false} icon={<ThumbsDown size={18} weight={liked === false ? 'fill' : 'regular'} aria-hidden />} onClick={() => rate(false, ids)}>{t.notUseful}</Button>
+                    {st.rating && <span className="mp-label" role="status">{t.thanksFeedback}</span>}
+                  </div>
+                </div>
+                <div style={{ height: 1, background: 'var(--border)' }} />
+              </>
+            )}
             <div className="mp-stack" style={{ gap: 12 }}>
               <h2 className="mp-h3">{t.redoTitle}</h2>
               <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>

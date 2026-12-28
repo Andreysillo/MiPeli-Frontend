@@ -44,7 +44,7 @@ const es = {
   },
 
   // Mi perfil: las encuestas guardadas de la cuenta
-  surveyTitle: 'Encuesta', resultsTitle: 'Tus películas', // títulos de la pestaña del navegador
+  surveyTitle: 'Encuesta', resultsTitle: 'Tus películas', sharedTitle: 'Lista compartida', // títulos de la pestaña del navegador
   myProfile: 'Mi perfil', accountKick: 'Tu cuenta', accountLabel: 'Cuenta',
   deleteAccount: 'Borrar mi cuenta', deleteTitle: '¿Borrar tu cuenta?', deleteText: 'Se borran tu cuenta y todas tus encuestas guardadas. No se puede deshacer.',
   deletePassword: 'Escribe tu contraseña para confirmar', deleteGoogle: 'Para confirmar, elige otra vez tu cuenta de Google.', deleteWithGoogle: 'Confirmar con Google y borrar',
@@ -83,9 +83,8 @@ const es = {
       { title: 'Mira', text: 'Cada recomendación te dice en qué plataforma de streaming verla.' },
     ],
     showTitle: ['Pósters, fichas', 'y dónde verlas'],
-    statsLabel: 'En números',
-    stats: [{ value: 2, label: 'minutos de encuesta' }, { value: 10, label: 'películas como máximo por ronda' }, { value: 11, label: 'plataformas de streaming' }],
-    platformsLabel: 'Dónde verlas',
+    sampleNote: 'Un ejemplo, para una noche de tensión y alguien a quien le gustó Oldboy.',
+    platformsLabel: 'Dónde verlas', platformsText: 'Buscamos en las plataformas de streaming de Costa Rica. Marcas las que tienes y te recomendamos solo de ahí.',
     ctaTitle: ['¿Listo para', 'elegir?'], ctaText: 'Entra con Google, con tu correo o como invitado. Con una cuenta, tus encuestas y resultados se guardan.', cta: '¡Entrémosle!',
     navLabel: 'Secciones', navStart: '¿Le entras a la recomendación?', navResume: '¡Continúa tu encuesta!', menu: 'Menú', menuClose: 'Cerrar',
   },
@@ -154,10 +153,11 @@ const es = {
   privacyLabel: 'Privacidad y datos',
   privacyPoints: [
     'Si entras con Google, Firebase (de Google) recibe tu nombre, correo y foto de perfil para mantener tu sesión. Si creas una cuenta con correo, guarda tu correo, tu nombre y una versión cifrada de tu contraseña, que MiPeli nunca ve. MiPeli solo usa tu nombre, para saludarte.',
-    'Para recomendarte, tus respuestas se envían al servidor de MiPeli, que las usa para buscar películas y no las guarda. Como invitado no se guarda nada tuyo en el servidor.',
+    'Para recomendarte, tus respuestas se envían al servidor de MiPeli, que las usa para buscar películas y no las guarda.',
+    'Si contestas “¿Te sirvieron las recomendaciones?”, guardamos tu respuesta con el ánimo, la compañía y las películas de esa encuesta, para mejorar. Es anónima: no lleva tu nombre, tu cuenta ni tu IP.',
     'Si tienes sesión, tus encuestas guardadas (respuestas, películas recomendadas, nombre y fecha) se guardan en el servidor, ligadas a tu cuenta, para que las veas desde cualquier dispositivo. Se conservan las 30 más recientes, y al borrar una en Mi perfil se borra también del servidor.',
     'El servidor corre en Render (Estados Unidos) y las encuestas se guardan en MongoDB Atlas. Tu IP solo se usa, en memoria y durante un minuto, para limitar cuántas peticiones se hacen. Los datos de las películas salen de TMDB, y los pósters se cargan directamente desde TMDB, como cualquier imagen.',
-    'No usamos cookies de publicidad ni de seguimiento, y no hay analítica. Para funcionar, MiPeli guarda en tu navegador (almacenamiento local) tu idioma, tus plataformas, lo que prefieres evitar y tu valoración; el avance de tu encuesta se guarda solo hasta que cierras la pestaña. Firebase guarda ahí datos técnicos de su servicio y, si inicias sesión, tu sesión. Al entrar con Google, Google puede usar sus propias cookies en su ventana. Si borras los datos del sitio en tu navegador, todo esto desaparece.',
+    'No usamos cookies de publicidad ni de seguimiento, y no hay analítica. Para funcionar, MiPeli guarda en tu navegador (almacenamiento local) tu idioma, tus plataformas y lo que prefieres evitar; el avance de tu encuesta se guarda solo hasta que cierras la pestaña. Firebase guarda ahí datos técnicos de su servicio y, si inicias sesión, tu sesión. Al entrar con Google, Google puede usar sus propias cookies en su ventana. Si borras los datos del sitio en tu navegador, todo esto desaparece.',
     'Las sugerencias se envían desde tu propia app de correo: MiPeli no las guarda.',
     'No vendemos ni compartimos tus datos, y no los usamos para publicidad.',
   ],
@@ -166,10 +166,15 @@ const es = {
   creditProviders: 'Datos de disponibilidad en plataformas de', creditRatings: 'Notas de IMDb obtenidas con', creditLicense: ', licencia CC BY-NC 4.0.',
   tmdbNotice: 'This product uses the TMDB API but is not endorsed or certified by TMDB.', availability: 'Disponibilidad:',
 
+  footerLabel: 'Pie de página', footerContact: 'Contacto y privacidad',
   aboutKick: 'Sobre el autor', authorName: 'Andrey Jiménez',
   authorBio: 'Estudiante avanzado de Ingeniería en Computación del Tecnológico de Costa Rica (TEC), con una gran pasión por las películas y el software. MiPeli surgió porque, honestamente, no sabía qué peli poner un día con mi mamá. Ahí empezó todo.',
   sugLabel: '¿Alguna sugerencia para MiPeli?', sugPh: 'Escríbela aquí…', send: 'Enviar por correo', sugSubject: 'Sugerencia para MiPeli',
 
+  // Lista que alguien compartió desde sus resultados
+  sharedKick: (n: number) => (n === 1 ? 'Te compartieron una película' : `Te compartieron ${n} películas`), sharedLead: 'Mira de qué van y dónde verlas hoy.',
+  sharedLoading: 'Cargando la lista…', sharedFailed: 'No pudimos cargar esta lista.', sharedEmpty: 'No encontramos las películas de este enlace.',
+  sharedCtaTitle: '¿Quieres las tuyas?', sharedCtaText: 'Respondes unas preguntas y en dos minutos tienes tus propias películas. No necesitas cuenta.', sharedCta: 'Encontrar mis películas',
   listCopied: 'Lista copiada', shareFallback: 'Comparte: ',
 };
 
@@ -218,7 +223,7 @@ const en: Strings = {
   },
 
   // My profile: the account's saved surveys
-  surveyTitle: 'Survey', resultsTitle: 'Your movies',
+  surveyTitle: 'Survey', resultsTitle: 'Your movies', sharedTitle: 'Shared list',
   myProfile: 'My profile', accountKick: 'Your account', accountLabel: 'Account',
   deleteAccount: 'Delete my account', deleteTitle: 'Delete your account?', deleteText: 'Your account and all your saved surveys will be deleted. This can’t be undone.',
   deletePassword: 'Enter your password to confirm', deleteGoogle: 'To confirm, choose your Google account again.', deleteWithGoogle: 'Confirm with Google and delete',
@@ -257,9 +262,8 @@ const en: Strings = {
       { title: 'Watch', text: 'Every recommendation tells you which streaming platform to watch it on.' },
     ],
     showTitle: ['Posters, details', 'and where to watch'],
-    statsLabel: 'In numbers',
-    stats: [{ value: 2, label: 'minutes of survey' }, { value: 10, label: 'movies at most per round' }, { value: 11, label: 'streaming platforms' }],
-    platformsLabel: 'Where to watch',
+    sampleNote: 'An example, for a night of suspense and someone who liked Oldboy.',
+    platformsLabel: 'Where to watch', platformsText: 'We search the streaming platforms in Costa Rica. Mark the ones you have and we only recommend from those.',
     ctaTitle: ['Ready to', 'choose?'], ctaText: 'Sign in with Google, with your email or as a guest. With an account, your surveys and results are saved.', cta: 'Let’s go!',
     navLabel: 'Sections', navStart: 'Up for a recommendation?', navResume: 'Continue your survey!', menu: 'Menu', menuClose: 'Close',
   },
@@ -328,10 +332,11 @@ const en: Strings = {
   privacyLabel: 'Privacy and data',
   privacyPoints: [
     'If you sign in with Google, Firebase (by Google) receives your name, email and profile photo to keep you signed in. If you create an account with email, it stores your email, your name and an encrypted version of your password, which MiPeli never sees. MiPeli only uses your name, to greet you.',
-    'To recommend movies, your answers are sent to MiPeli’s server, which uses them to search and doesn’t store them. As a guest, nothing of yours is stored on the server.',
+    'To recommend movies, your answers are sent to MiPeli’s server, which uses them to search and doesn’t store them.',
+    'If you answer “Were the recommendations useful?”, we store your answer with the mood, the company and the movies of that survey, to improve. It is anonymous: it doesn’t carry your name, your account or your IP.',
     'If you are signed in, your saved surveys (answers, recommended movies, name and date) are stored on the server, tied to your account, so you can see them from any device. The 30 most recent are kept, and deleting one in My profile deletes it from the server too.',
     'The server runs on Render (United States) and surveys are stored in MongoDB Atlas. Your IP is only used, in memory and for one minute, to limit how many requests are made. Movie data comes from TMDB, and posters load straight from TMDB, like any image.',
-    'We don’t use advertising or tracking cookies, and there is no analytics. To work, MiPeli keeps your language, your platforms, what you prefer to avoid and your feedback in your browser (local storage); your survey progress is kept only until you close the tab. Firebase keeps technical data of its service there and, if you sign in, your session. When you sign in with Google, Google may use its own cookies in its window. If you clear the site’s data in your browser, all of this disappears.',
+    'We don’t use advertising or tracking cookies, and there is no analytics. To work, MiPeli keeps your language, your platforms and what you prefer to avoid in your browser (local storage); your survey progress is kept only until you close the tab. Firebase keeps technical data of its service there and, if you sign in, your session. When you sign in with Google, Google may use its own cookies in its window. If you clear the site’s data in your browser, all of this disappears.',
     'Suggestions are sent from your own email app: MiPeli doesn’t store them.',
     'We don’t sell or share your data, and we don’t use it for advertising.',
   ],
@@ -340,10 +345,14 @@ const en: Strings = {
   creditProviders: 'Streaming availability data from', creditRatings: 'IMDb scores fetched with', creditLicense: ', CC BY-NC 4.0 license.',
   tmdbNotice: 'This product uses the TMDB API but is not endorsed or certified by TMDB.', availability: 'Availability:',
 
+  footerLabel: 'Footer', footerContact: 'Contact and privacy',
   aboutKick: 'About the author', authorName: 'Andrey Jiménez',
   authorBio: 'Advanced Computer Engineering student at the Costa Rica Institute of Technology (TEC), with a deep passion for film and software. MiPeli is born out of the simple need to decide what movie to watch one evening with my mom, and that’s how it all started.',
   sugLabel: 'Any suggestion for MiPeli?', sugPh: 'Write it here…', send: 'Send by email', sugSubject: 'Suggestion for MiPeli',
 
+  sharedKick: (n: number) => (n === 1 ? 'Someone shared a movie with you' : `Someone shared ${n} movies with you`), sharedLead: 'See what they’re about and where to watch them today.',
+  sharedLoading: 'Loading the list…', sharedFailed: 'We couldn’t load this list.', sharedEmpty: 'We couldn’t find the movies in this link.',
+  sharedCtaTitle: 'Want your own?', sharedCtaText: 'Answer a few questions and get your own movies in two minutes. No account needed.', sharedCta: 'Find my movies',
   listCopied: 'List copied', shareFallback: 'Share: ',
 };
 

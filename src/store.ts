@@ -3,9 +3,9 @@ import { L, type Lang } from './i18n';
 import { platforms, type Movie, type Platform } from './data';
 import { avoidOptions, buildSteps, type Company, type Mood, type Step } from './survey';
 import { authEnabled, confirmIdentity, deleteCurrentUser, firstName, onUserChange } from './auth';
-import { MAX_NAME, MAX_RUNS, deleteAllRemote, deleteRemote, fetchRuns, loadMovies, renameRemote, saveRemote, type Run } from './history';
+import { MAX_NAME, MAX_RUNS, deleteAllRemote, deleteRemote, fetchRuns, loadMovies, renameRemote, saveRemote, sendRating, type Rating, type Run } from './history';
 
-export type Screen = 'welcome' | 'login' | 'quest' | 'loading' | 'results' | 'profile' | 'faq' | 'contacto';
+export type Screen = 'welcome' | 'login' | 'quest' | 'loading' | 'results' | 'shared' | 'profile' | 'faq' | 'contacto';
 export type Confirm = 'signout' | 'restart' | 'redo'; // aviso abierto antes de una acción que no se deshace
 
 export type State = {
@@ -19,7 +19,8 @@ export type State = {
   duelPicks: string[]; liked: string[]; boosted: string[]; disliked: string[]; seen: string[]; ownedPlatforms: Platform[];
   // Las películas elegidas (favoritas y ganadoras de los duelos), por id: los chips y las razones necesitan su título y datos
   picked: Record<string, Movie>;
-  useful: 'up' | 'down' | null;
+  rating: Rating | null; // "¿Te sirvieron las recomendaciones?" de esta encuesta (null: sin contestar)
+  shared: string[]; // ids de la lista que alguien compartió (enlace #lista-…)
   questSteps: Step[]; qi: number; duelIdx: number; questActive: boolean;
   // Los duelos de esta encuesta (survey.ts): duelSeed los cambia en cada una; duelsFor es la clave de los que se contestaron,
   // y si las respuestas cambian (volvió y cambió el ánimo), los duelos se rehacen desde cero
@@ -37,7 +38,7 @@ export type State = {
 // runId: la encuesta nueva todavía no está guardada.
 export const blankSurvey = () => ({
   questSteps: [] as Step[], qi: 0, duelIdx: 0, questActive: false, runId: null as string | null, snapshot: false,
-  duelSeed: Math.random(), duelsFor: '',
+  duelSeed: Math.random(), duelsFor: '', rating: null as Rating | null,
   moods: [] as Mood[], maxRuntime: null as number | null, company: 'solo' as Company,
   duelPicks: [] as string[], liked: [] as string[], boosted: [] as string[], disliked: [] as string[], seen: [] as string[],
 });
@@ -57,19 +58,25 @@ const routes: Record<string, Screen> = {
   '#home': 'welcome', '#faq': 'faq', '#contacto': 'contacto', '#perfil': 'profile', '#entrar': 'login', '#encuesta': 'quest', '#resultados': 'results',
 };
 // La sesión (loggedIn, user) no se guarda aquí: la restaura Firebase
-const PERSISTED = ['numMovies', 'useful', 'lang', 'avoid', 'ownedPlatforms'] as const;
+const PERSISTED = ['numMovies', 'lang', 'avoid', 'ownedPlatforms'] as const;
 
 const QUEST_PERSISTED = [
-  'questSteps', 'qi', 'duelIdx', 'questActive', 'runId', 'snapshot', 'duelSeed', 'duelsFor',
+  'questSteps', 'qi', 'duelIdx', 'questActive', 'runId', 'snapshot', 'duelSeed', 'duelsFor', 'rating',
   'moods', 'maxRuntime', 'company', 'duelPicks', 'liked', 'boosted', 'disliked', 'seen', 'picked',
 ] as const;
 const pick = (s: State, keys: readonly (keyof State)[]) => JSON.stringify(Object.fromEntries(keys.map(k => [k, s[k]])));
 
-const SECTION = /^#(top|how|numbers|start)$/; // secciones de la landing: enlaces dentro de la página, no pantallas
+const SECTION = /^#(top|how|platforms|start)$/; // secciones de la landing: enlaces dentro de la página, no pantallas
+
+// Enlace que abre una lista de películas: '#lista-496243-670', hasta 10 ids de TMDB (el tope de GET /movies con watch=true)
+const LIST = /^#lista((?:-\d{1,9}){1,10})$/;
+export const listHash = (ids: string[]) => `#lista-${ids.join('-')}`;
 
 // Pantalla y paso que dice el hash. '#encuesta-3' es el tercer paso; sin hash o con uno desconocido, la landing. También va a la
 // landing lo que no se puede mostrar: una encuesta sin empezar (enlace viejo, pestaña nueva) o resultados con otra encuesta a medias
 function fromHash(hash: string, s: Pick<State, 'questSteps' | 'moods' | 'questActive'>): Pick<State, 'screen'> & Partial<State> {
+  const list = LIST.exec(hash);
+  if (list) return { screen: 'shared', shared: list[1].slice(1).split('-') };
   const step = /^#encuesta-(\d)$/.exec(hash);
   const screen = step ? 'quest' : routes[hash] ?? 'welcome';
   if (screen === 'results' && (s.moods.length === 0 || s.questActive)) return { screen: 'welcome' };
@@ -81,6 +88,7 @@ function fromHash(hash: string, s: Pick<State, 'questSteps' | 'moods' | 'questAc
 const toHash = (s: State) => {
   if (s.screen === 'quest') return s.qi > 0 ? `#encuesta-${s.qi + 1}` : '#encuesta';
   if (s.screen === 'welcome') return '';
+  if (s.screen === 'shared') return listHash(s.shared);
   return Object.keys(routes).find(h => routes[h] === s.screen) ?? null; // la carga no tiene dirección propia
 };
 
@@ -103,7 +111,7 @@ function initialState(): State {
     avoid: Array.isArray(saved.avoid) ? saved.avoid.filter(g => avoidOptions.includes(g)).slice(0, avoidOptions.length - 1) : [],
     // Una plataforma guardada que ya no existe en la lista se descarta (también el antiguo "Cine")
     ownedPlatforms: Array.isArray(saved.ownedPlatforms) ? saved.ownedPlatforms.filter(p => p in platforms) : [],
-    useful: saved.useful || null,
+    shared: [],
     picked,
     ...quest,
     ...start, // enlaces directos a /#faq, /#contacto, /#perfil… y la encuesta o los resultados donde estaban
@@ -124,7 +132,7 @@ export function useStore() {
     return s.questActive ? { ...s, screen: 'quest' } : freshQuest(s);
   }), []);
   // Repite la encuesta con las mismas respuestas desde la primera pregunta; la anterior sigue guardada tal como quedó
-  const redoSurvey = useCallback(() => setSt(s => ({ ...s, qi: 0, duelIdx: 0, duelPicks: [], screen: 'quest', questActive: true, runId: null })), []);
+  const redoSurvey = useCallback(() => setSt(s => ({ ...s, qi: 0, duelIdx: 0, duelPicks: [], screen: 'quest', questActive: true, runId: null, rating: null })), []);
 
   const toastTimer = useRef<number>(undefined);
   const flash = useCallback((toast: string) => {
@@ -153,10 +161,21 @@ export function useStore() {
   const openRun = useCallback((id: string) => {
     const run = live.current.runs.find(r => r.id === id);
     if (!run) return;
-    setSt(s => ({ ...s, ...run.answers, runId: id, snapshot: true, questActive: false, screen: 'results' }));
+    setSt(s => ({ ...s, ...run.answers, runId: id, snapshot: true, questActive: false, rating: null, screen: 'results' }));
     loadMovies([...run.answers.liked, ...run.answers.duelPicks], live.current.lang)
       .then(found => setSt(s => ({ ...s, picked: { ...s.picked, ...found } })), () => { /* sin títulos no hay "Parecida a…" ni ancla, el resto sí */ });
   }, []);
+  // Valora las recomendaciones que se están viendo; volver a contestar cambia la misma valoración. Si no se pudo mandar, se desmarca
+  const rate = useCallback((useful: boolean, movies: number[]) => {
+    const { rating: prev, moods, company } = live.current;
+    if (prev?.useful === useful) return;
+    const rating: Rating = { id: prev?.id ?? crypto.randomUUID(), useful };
+    set({ rating });
+    sendRating({ ...rating, movies, moods, company }).catch(e => {
+      setSt(s => (s.rating === rating ? { ...s, rating: prev } : s));
+      failed(e);
+    });
+  }, [set, failed]);
   const deleteRun = useCallback((id: string) => {
     setSt(s => ({ ...s, runs: s.runs.filter(r => r.id !== id), runId: s.runId === id ? null : s.runId }));
     deleteRemote(id).catch(failed);
@@ -227,14 +246,14 @@ export function useStore() {
   useEffect(() => {
     const x = L[st.lang];
     const titles: Partial<Record<Screen, string>> = {
-      login: x.loginTitle, quest: x.surveyTitle, results: x.resultsTitle, profile: x.myProfile, faq: x.faqTitle, contacto: x.navContact,
+      login: x.loginTitle, quest: x.surveyTitle, results: x.resultsTitle, shared: x.sharedTitle, profile: x.myProfile, faq: x.faqTitle, contacto: x.navContact,
     };
     document.documentElement.lang = st.lang;
     document.title = titles[st.screen] ? `${titles[st.screen]} · MiPeli` : `MiPeli · ${x.landing.kicker}`;
   }, [st.screen, st.lang]);
 
   const t = L[st.lang];
-  return { st, set, go, startSurvey, enterSurvey, redoSurvey, saveRun, openRun, deleteRun, renameRun, retryRuns, deleteAccount, flash, t, name: st.loggedIn && st.user ? st.user : t.guestName };
+  return { st, set, go, startSurvey, enterSurvey, redoSurvey, saveRun, openRun, rate, deleteRun, renameRun, retryRuns, deleteAccount, flash, t, name: st.loggedIn && st.user ? st.user : t.guestName };
 }
 
 export type Store = ReturnType<typeof useStore>;

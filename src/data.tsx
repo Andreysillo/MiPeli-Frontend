@@ -82,6 +82,17 @@ export const showcase: Showcase[] = [
   { id: 694, title: 'The Shining', year: 1980, imdb: 8.4, genre: 'Terror', poster: '/uAR0AWqhQL1hQa69UDEbb2rE5Wx.jpg' },
 ].map(m => ({ ...m, poster: TMDB_IMG + m.poster }));
 
+// La ficha de ejemplo de la portada, con la forma de siempre para dibujarla con las mismas piezas que un resultado real. También va fija
+// (datos de TMDB) para que esté desde el primer momento; las plataformas se actualizan cuando responde la API
+const parasite = {
+  id: 496243, year: 2019, director: 'Bong Joon Ho', cast: ['Song Kang-ho', 'Lee Sun-kyun', 'Cho Yeo-jeong'], genres: ['Comedia', 'Thriller', 'Drama'],
+  runtime: 133, country: 'KR', poster: TMDB_IMG + '/7IiTTgloJzvGI1TAYymCfbfl3vT.jpg', imdb: 8.5, viaAnchors: [670], platforms: ['Netflix', 'Prime Video'] as Platform[],
+};
+export const sample: Record<Lang, Movie> = {
+  es: { ...parasite, title: 'Parásitos', overview: 'Tanto Gi Taek como su familia están sin trabajo. Cuando su hijo mayor, Gi Woo, empieza a dar clases particulares en casa de los Park, las dos familias, que tienen mucho en común pese a pertenecer a dos mundos totalmente distintos, comienzan una relación de resultados imprevisibles.' },
+  en: { ...parasite, title: 'Parasite', overview: 'All unemployed, Ki-taek’s family takes peculiar interest in the wealthy and glamorous Parks for their livelihood until they get entangled in an unexpected incident.' },
+};
+
 // Color de la luz de sala (el halo detrás del póster). TMDB no da el color del póster: se elige uno fijo por película
 const TINTS = ['#3b82f6', '#8b5cf6', '#06b6d4', '#ec4899', '#f59e0b', '#10b981', '#6366f1', '#0ea5e9'];
 export const tintOf = (m: Movie) => TINTS[m.id % TINTS.length];

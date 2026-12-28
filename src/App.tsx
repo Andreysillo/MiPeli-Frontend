@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, type ComponentType } from 'react';
 import { ArrowCounterClockwise, CheckCircle, Globe, SignOut, UserCircle, type Icon } from '@phosphor-icons/react';
 import ConfirmDialog from './components/ConfirmDialog';
+import Footer from './components/Footer';
 import SiteNav from './components/SiteNav';
 import Reveal from './components/Reveal';
 import { StoreContext, blankSurvey, useStore, type Confirm, type Screen, type State } from './store';
@@ -11,12 +12,13 @@ import Login from './screens/Login';
 import Quest from './screens/Quest';
 import Loading from './screens/Loading';
 import Results from './screens/Results';
+import Shared from './screens/Shared';
 import Profile from './screens/Profile';
 import Faq from './screens/Faq';
 import Contact from './screens/Contact';
 
 const screens: Record<Screen, ComponentType> = {
-  welcome: Welcome, login: Login, quest: Quest, loading: Loading, results: Results, profile: Profile, faq: Faq, contacto: Contact,
+  welcome: Welcome, login: Login, quest: Quest, loading: Loading, results: Results, shared: Shared, profile: Profile, faq: Faq, contacto: Contact,
 };
 
 const confirmIcon: Record<Confirm, Icon> = { signout: SignOut, restart: ArrowCounterClockwise, redo: ArrowCounterClockwise };
@@ -76,6 +78,8 @@ export default function App() {
       <main ref={mainRef} tabIndex={-1} style={{ outline: 'none' }}>
         <Reveal key={st.screen}><Current /></Reveal>
       </main>
+
+      {st.screen !== 'loading' && <Footer />}
 
       {ask && (
         <ConfirmDialog icon={<ask.Icon size={22} weight="duotone" aria-hidden />}

@@ -21,12 +21,12 @@ export default function SiteNav({ children }: Readonly<{ children: ReactNode }>)
   const { st, t } = useApp();
   const menu = useRef<HTMLDialogElement>(null);
   const landing = st.screen === 'welcome';
-  const { howLabel, statsLabel, navStart, navResume, navLabel, menu: menuLabel, menuClose } = t.landing;
+  const { howLabel, platformsLabel, navStart, navResume, navLabel, menu: menuLabel, menuClose } = t.landing;
   const resume = st.questActive && st.screen !== 'quest';
   const resumeItem: Item = { href: '#quest', label: navResume, resume: true };
   const lastLanding: Item = resume ? resumeItem : { href: '#start', label: navStart };
   const links: Item[] = landing
-    ? [{ href: '#how', label: howLabel }, { href: '#numbers', label: statsLabel }, lastLanding]
+    ? [{ href: '#how', label: howLabel }, { href: '#platforms', label: platformsLabel }, lastLanding]
     : [{ href: '#home', label: t.navHome }, { href: '#faq', label: 'FAQ' }, { href: '#contacto', label: t.navContact }];
   if (!landing && resume) links.push(resumeItem);
   // Un invitado a media encuesta ve, tras Contacto, cómo iniciar sesión sin perder lo respondido

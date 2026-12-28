@@ -33,9 +33,15 @@ if (process.argv.includes('--serve')) {
   const browser = await chromium.launch({ channel: process.env.SMOKE_CHANNEL ?? 'chrome' });
   try {
     const page = await browser.newPage();
-    // La encuesta precarga duelos y sugerencias; el smoke no depende del backend (ni de su CORS): listas vacías
-    await page.route(url => url.pathname.startsWith('/survey/'), route =>
-      route.fulfill({ json: [], headers: { 'Access-Control-Allow-Origin': '*' } }));
+    // La encuesta precarga duelos y sugerencias; el smoke no depende del backend (ni de su CORS): listas vacías, y las películas
+    // que se piden por id (la ficha de la portada y las listas compartidas) son de mentira
+    const cors = { 'Access-Control-Allow-Origin': '*' };
+    await page.route(url => url.pathname.startsWith('/survey/'), route => route.fulfill({ json: [], headers: cors }));
+    await page.route(url => url.pathname === '/movies', route => {
+      const ids = new URL(route.request().url()).searchParams.get('ids').split(',');
+      return route.fulfill({ headers: cors, json: ids.map(id => ({ id: Number(id), title: `Película ${id}`, year: 2000, director: null, cast: [], genres: [],
+        runtime: 100, country: null, overview: '', poster: null, imdb: null, platforms: ['Netflix'], viaAnchors: [] })) });
+    });
     page.on('pageerror', e => problems.push(`pageerror: ${e.message}`));
     page.on('console', m => {
       if (m.type() === 'error') problems.push(`console: ${m.text()} (${m.location().url})`);
@@ -56,6 +62,12 @@ if (process.argv.includes('--serve')) {
     await page.locator('.mp-mood').first().click();
     await page.reload();
     await page.locator('.mp-mood[aria-pressed="true"]').waitFor({ timeout: 5000 });
+    // Un enlace compartido abre esa misma lista, sin encuesta y sin botones de afinar
+    await page.goto(`${base}#lista-496243-670`);
+    await page.locator('.mp-gp').nth(1).waitFor({ timeout: 5000 });
+    await page.locator('.mp-gp').first().click();
+    await page.locator('.mp-dlg .mp-watch').waitFor({ timeout: 5000 });
+    if (await page.locator('.mp-refine').count()) problems.push('lista compartida: se puede afinar');
   } catch (e) {
     problems.push(`flujo: ${e.message.split('\n')[0]}`);
   } finally {
@@ -66,5 +78,5 @@ if (process.argv.includes('--serve')) {
     console.error(problems.join('\n'));
     process.exit(1);
   }
-  console.log('smoke ok: landing → login → encuesta (Atrás y recarga incluidos) sin errores ni violaciones de CSP');
+  console.log('smoke ok: landing → login → encuesta (Atrás y recarga incluidos) y lista compartida, sin errores ni violaciones de CSP');
 }

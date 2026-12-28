@@ -72,7 +72,7 @@ function untilt(e: ReactPointerEvent<HTMLButtonElement>) {
 }
 
 type Refine = 'more' | 'seen' | 'no';
-type DetailProps = Readonly<{ m: Rec; source: HTMLElement; opener: HTMLElement; onClosed: () => void; onRefine: (kind: Refine, m: Rec) => void }>;
+type DetailProps = Readonly<{ m: Rec; source: HTMLElement; opener: HTMLElement; onClosed: () => void; onRefine?: (kind: Refine, m: Rec) => void }>;
 
 function Detail({ m, source, opener, onClosed, onRefine }: DetailProps) {
   const { st, t } = useApp();
@@ -105,7 +105,7 @@ function Detail({ m, source, opener, onClosed, onRefine }: DetailProps) {
   };
 
   // Cierra la ficha y después aplica la acción: así la película puede salir de la lista sin que la ficha apunte a otra
-  const refine = (kind: Refine) => { after.current = () => onRefine(kind, m); close(); };
+  const refine = (kind: Refine) => { after.current = () => onRefine?.(kind, m); close(); };
 
   useLayoutEffect(() => {
     const d = dlg.current!;
@@ -164,11 +164,11 @@ function Detail({ m, source, opener, onClosed, onRefine }: DetailProps) {
               </Rows>
             </div>
             <p data-dlg className="mp-label">{t.availability} <a href="https://www.justwatch.com" target="_blank" rel="noopener noreferrer" translate="no" style={{ color: 'inherit', textDecoration: 'underline' }}>JustWatch</a></p>
-            <div data-dlg className="mp-refine">
+            {onRefine && <div data-dlg className="mp-refine">
               <Button variant="secondary" size="sm" icon={<ThumbsUp size={18} aria-hidden />} onClick={() => refine('more')}>{t.refineMore}</Button>
               <Button variant="secondary" size="sm" icon={<Eye size={18} aria-hidden />} onClick={() => refine('seen')}>{t.refineSeen}</Button>
               <Button variant="secondary" size="sm" icon={<ThumbsDown size={18} aria-hidden />} onClick={() => refine('no')}>{t.refineNo}</Button>
-            </div>
+            </div>}
           </div>
         </div>
       </div>
@@ -176,7 +176,8 @@ function Detail({ m, source, opener, onClosed, onRefine }: DetailProps) {
   );
 }
 
-export default function PosterGallery({ movies }: Readonly<{ movies: Rec[] }>) {
+// readOnly: una lista compartida; no hay encuesta que afinar
+export default function PosterGallery({ movies, readOnly }: Readonly<{ movies: Rec[]; readOnly?: boolean }>) {
   const { st, set, flash, t } = useApp();
   const track = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
@@ -282,7 +283,7 @@ export default function PosterGallery({ movies }: Readonly<{ movies: Rec[] }>) {
         <p className="mp-label" style={{ marginTop: 20 }}>{t.galleryHint(n)}</p>
       </div>
 
-      {open && <Detail m={movies[open.i]} source={open.source} opener={open.opener} onClosed={() => setOpen(null)} onRefine={refine} />}
+      {open && <Detail m={movies[open.i]} source={open.source} opener={open.opener} onClosed={() => setOpen(null)} onRefine={readOnly ? undefined : refine} />}
     </div>
   );
 }

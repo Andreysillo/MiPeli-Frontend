@@ -665,7 +665,7 @@ a.mp-saved:hover { color: var(--text); }
 
 .lp-display { margin: 0; font-size: clamp(2.75rem, 12.4vw, 12rem); font-weight: 500; line-height: .86; letter-spacing: -.055em; }
 /* Cada línea es una máscara: el texto sube desde abajo. El relleno evita recortar tildes y colas de letras con la interlínea apretada */
-.lp-line { display: block; overflow: hidden; padding: .1em 0 .16em; margin: -.1em 0 -.16em; white-space: nowrap; }
+.lp-line { display: block; overflow: hidden; padding: .1em .06em .16em 0; margin: -.1em -.06em -.16em 0; white-space: nowrap; }
 .lp-line > span { display: block; }
 
 .lp-hero { min-height: calc(100dvh - 150px); display: flex; flex-direction: column; justify-content: space-between; gap: 40px; padding: calc(var(--header-h) + 24px) 0 28px; }
@@ -690,16 +690,15 @@ a.mp-saved:hover { color: var(--text); }
 
 .lp-h2 { font-size: clamp(2.5rem, 8.2vw, 7.5rem); font-weight: 500; line-height: .9; letter-spacing: -.05em; }
 .lp-h2 > span { display: block; }
-.lp-pair { display: grid; gap: 28px 10px; margin: clamp(32px, 5vw, 64px) 0 0; padding: 0; list-style: none; }
-.lp-card-img { position: relative; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 4px; background: var(--surface); }
-.lp-card-img img { position: absolute; inset: -10% 0 auto; width: 100%; height: 120%; object-fit: cover; }
-.lp-card-cap { margin: 14px 0 0; font-size: clamp(1.25rem, 2vw, 1.6875rem); letter-spacing: -.04em; }
+/* Ficha de ejemplo: el póster enmarcado con su luz de sala, y al lado lo mismo que muestra un resultado */
+.lp-sample { --tint: #10b981; position: relative; isolation: isolate; display: grid; gap: 36px; align-items: center; margin-top: clamp(40px, 6vw, 80px); }
+.lp-sample::before { content: ''; position: absolute; z-index: -1; top: 50%; left: 0; width: min(760px, 100%); aspect-ratio: 1; transform: translate(-16%, -50%); background: radial-gradient(closest-side, color-mix(in srgb, var(--tint) 26%, transparent), transparent); pointer-events: none; }
+.lp-sample-poster { width: min(64vw, 400px); }
+.lp-sample-info { display: grid; gap: 18px; min-width: 0; }
+.lp-sample-text { max-width: 58ch; color: var(--text-muted); }
+.lp-sample-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 6px; padding-top: 18px; border-top: 1px solid var(--border-strong); }
 
-.lp-stats { display: grid; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--border-strong); }
-.lp-stat { display: grid; gap: 8px; padding: 28px 0; border-bottom: 1px solid var(--border-strong); }
-.lp-stat-n { font-size: clamp(5rem, 22vw, 12rem); font-weight: 500; line-height: .85; letter-spacing: -.07em; }
-.lp-stat-l { font-size: 12px; letter-spacing: .02em; text-transform: uppercase; color: var(--stone); }
-.lp-logos { margin-top: clamp(48px, 6vw, 80px); }
+.lp-logos-text { max-width: 24em; margin: 0 0 clamp(28px, 4vw, 48px); font-size: clamp(1.5rem, 3vw, 2.75rem); line-height: 1.12; letter-spacing: -.03em; text-wrap: balance; }
 .lp-logos ul { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .lp-logos img { display: block; height: 56px; width: auto; border-radius: 4px; }
 
@@ -709,25 +708,18 @@ a.mp-saved:hover { color: var(--text); }
 .lp-cta-actions { display: flex; flex-wrap: wrap; gap: 12px; }
 .lp-cta-btn { height: 64px; padding: 0 36px; font-size: 1.0625rem; }
 
-.lp-footer { position: relative; overflow: hidden; margin: clamp(100px, 14vw, 160px) calc(var(--lp-pad) * -1) 0; padding: 28px var(--lp-pad) 0; border-top: 1px solid var(--border); }
-.lp-footer nav { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 4px 28px; font-size: .875rem; }
-.lp-footer nav a { display: inline-flex; align-items: center; min-height: 44px; color: var(--text-muted); }
-.lp-footer nav a:hover { color: var(--text); }
 .lp-wordmark { margin: 24px 0 -.12em; font-size: 27vw; font-weight: 500; line-height: .8; letter-spacing: -.07em; color: #1a1a24; user-select: none; pointer-events: none; }
 
 @media (max-width: 699px) {
   .lp-hero .lp-display { font-size: 13.6vw; }
 }
 @media (min-width: 700px) {
-  .lp-pair { grid-template-columns: 1fr 1fr; }
-  .lp-card:nth-child(2) { margin-top: clamp(0px, 8vw, 120px); }
+  .lp-sample { grid-template-columns: minmax(260px, 400px) minmax(0, 1fr); gap: clamp(40px, 7vw, 110px); }
+  .lp-sample-poster { width: 100%; }
 }
 @media (min-width: 900px) {
   .lp-step { grid-template-columns: 80px minmax(0, 1fr) minmax(0, .55fr); align-items: end; }
   .lp-step-p { grid-column: auto; margin: 0 0 .6em; }
-  .lp-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .lp-stat { padding: 36px 24px 36px 0; border-bottom: 0; }
-  .lp-stat + .lp-stat { padding-left: 24px; border-left: 1px solid var(--border-strong); }
 }
 @media (hover: hover) {
   .lp-steps:hover .lp-step { opacity: .4; }
@@ -797,6 +789,19 @@ a.mp-saved:hover { color: var(--text); }
 .mp-points li::marker { color: var(--text-subtle); }
 #privacidad > .mp-note { max-width: 70ch; }
 .mp-tmdb { display: block; width: auto; height: 14px; }
+
+/* ---------- Pie de página (todas las pantallas) ---------- */
+.mp-footer { position: relative; z-index: 1; display: grid; gap: 20px; overflow: hidden; margin-top: 40px; padding: 20px clamp(16px, 2.2vw, 32px) calc(24px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); font-size: .875rem; color: var(--text-muted); }
+.mp-footer:has(.lp-wordmark) { margin-top: clamp(100px, 14vw, 160px); }
+.mp-footer nav { display: flex; flex-wrap: wrap; gap: 0 28px; }
+.mp-footer nav a { display: inline-flex; align-items: center; min-height: 44px; color: var(--text-muted); }
+.mp-footer nav a:hover { color: var(--text); }
+.mp-footer-credits { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 40px; font-size: .75rem; line-height: 1.6; color: var(--text-subtle); }
+.mp-footer-credits p { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.mp-footer-credits p:last-child { display: block; }
+.mp-footer-credits a[aria-label] { padding: 12px 0; }
+.mp-footer-credits a { color: var(--text-muted); text-decoration: underline; text-underline-offset: 3px; }
+.mp-footer-credits a:hover { color: var(--text); }
 @media (min-width: 900px) {
   .mp-contact { grid-template-columns: 1fr 1fr; }
   .mp-span-2 { grid-column: span 2; }

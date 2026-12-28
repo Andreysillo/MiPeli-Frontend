@@ -1,0 +1,49 @@
+import { initializeApp } from 'firebase/app';
+import {
+  EmailAuthProvider, GoogleAuthProvider, createUserWithEmailAndPassword, deleteUser, getAuth, onAuthStateChanged,
+  reauthenticateWithCredential, reauthenticateWithPopup, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup,
+  signOut, updateProfile, type User,
+} from 'firebase/auth';
+
+// Inicio de sesión con Google y con correo y contraseña vía Firebase Authentication. No depende del backend: Firebase guarda la sesión en el navegador.
+// Este archivo trae el SDK (unos 150 KB): solo lo importa auth.ts, con import(), para que no retrase la portada.
+// Para las encuestas guardadas, el frontend le manda al backend el ID token (idToken) y él lo verifica con Firebase Admin.
+const config = {
+  apiKey: process.env.FIREBASE_API_KEY,
+  authDomain: process.env.FIREBASE_AUTH_DOMAIN,
+  projectId: process.env.FIREBASE_PROJECT_ID,
+  appId: process.env.FIREBASE_APP_ID,
+};
+const auth = getAuth(initializeApp(config));
+
+const google = new GoogleAuthProvider();
+google.setCustomParameters({ prompt: 'select_account' }); // siempre muestra el selector de cuentas
+
+export const signInWithGoogle = () => signInWithPopup(auth, google);
+export const signInWithEmail = (email: string, password: string) => signInWithEmailAndPassword(auth, email, password);
+// El correo de Firebase sale en el idioma de la interfaz (languageCode), no siempre en inglés
+export function resetPassword(email: string, lang: string) {
+  auth.languageCode = lang;
+  return sendPasswordResetEmail(auth, email);
+}
+export const signOutUser = () => signOut(auth);
+// Firebase lo renueva solo cuando está por vencer
+export const idToken = () => auth.currentUser?.getIdToken() ?? Promise.reject(new Error('Sin sesión'));
+export const onUserChange = (cb: (user: User | null) => void) => onAuthStateChanged(auth, cb);
+
+// Crea la cuenta y le pone nombre (Firebase no lo pide al registrar). Devuelve el usuario ya con su nombre.
+export async function registerWithEmail(name: string, email: string, password: string) {
+  const { user } = await createUserWithEmailAndPassword(auth, email, password);
+  await updateProfile(user, { displayName: name });
+  return user;
+}
+
+// Borrar la cuenta pide haber entrado hace poco: antes se confirma quién es, con la contraseña o eligiendo otra vez la cuenta de Google
+export const usesPassword = () => !!auth.currentUser?.providerData.some(p => p.providerId === 'password');
+export async function confirmIdentity(password?: string) {
+  const user = auth.currentUser;
+  if (!user) throw new Error('Sin sesión');
+  if (password === undefined) await reauthenticateWithPopup(user, google);
+  else await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email ?? '', password));
+}
+export const deleteCurrentUser = () => (auth.currentUser ? deleteUser(auth.currentUser) : Promise.reject(new Error('Sin sesión')));

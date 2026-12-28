@@ -1,3 +1,4 @@
+import { rmSync } from 'node:fs';
 import * as esbuild from 'esbuild';
 
 // Build de producción (`npm run build`) y servidor de desarrollo con recarga automática (`npm run dev`).
@@ -11,7 +12,11 @@ const options = {
   entryPoints: ['src/main.tsx', 'index.html', 'favicon.svg'],
   bundle: true,
   loader: { '.html': 'copy', '.svg': 'copy', '.woff2': 'file', '.png': 'file', '.jpg': 'file' },
+  // Módulos y no un solo archivo: lo que se pide con import() (Firebase) sale aparte, con hash en el nombre
+  format: 'esm',
+  splitting: true,
   entryNames: '[name]',
+  chunkNames: '[name]-[hash]',
   outdir: 'dist',
   sourcemap: dev,
   minify: !dev,
@@ -22,6 +27,8 @@ const options = {
     ['process.env.API_URL', JSON.stringify(process.env.API_URL ?? '')], // vacío: la API de producción (src/api.ts)
   ]),
 };
+
+rmSync('dist', { recursive: true, force: true }); // los archivos con hash de builds anteriores no se acumulan
 
 if (dev) {
   const ctx = await esbuild.context(options);

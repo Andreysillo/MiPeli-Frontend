@@ -3,7 +3,7 @@ import { useApp } from '../store';
 
 // Logo oficial de TMDB (versión corta, themoviedb.org/about/logos-attribution). Se usa tal cual:
 // TMDB prohíbe cambiarle el color, la proporción o girarlo, así que no hereda el color del texto.
-function TmdbLogo() {
+export function TmdbLogo() {
   return (
     <svg className="mp-tmdb" viewBox="0 0 273.42 35.52" role="img" aria-label="TMDB">
       <defs>
@@ -18,12 +18,11 @@ function TmdbLogo() {
   );
 }
 
-function Ext({ href, children }: Readonly<{ href: string; children: string }>) {
+export function Ext({ href, children }: Readonly<{ href: string; children: string }>) {
   return <a href={href} target="_blank" rel="noopener noreferrer" translate="no">{children}<ArrowUpRight size={12} weight="bold" aria-hidden /></a>;
 }
 
-// Créditos que exigen las fuentes de datos: TMDB (logo + aviso), JustWatch (plataformas) y OMDb (notas de IMDb, CC BY-NC 4.0).
-// ponytail: estas atribuciones ya están puestas aunque el catálogo sea de ejemplo; son obligatorias en cuanto el backend use esas APIs.
+// Créditos completos, en Contacto (el pie de página lleva la versión corta). Los exigen las fuentes de datos: TMDB (logo + aviso), JustWatch (plataformas) y OMDb (notas de IMDb, CC BY-NC 4.0).
 export default function Credits() {
   const { t } = useApp();
   return (

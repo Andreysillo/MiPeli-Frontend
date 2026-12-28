@@ -33,11 +33,13 @@ This repo is the **frontend**. The backend (FastAPI, on Render) lives in [MiPeli
 
 ## App flow
 
-1. **Landing** (`Welcome`): informational page. Its only entry point is at the bottom: "Let's go!" or, with an open session, "Continue as …".
+1. **Landing** (`Welcome`): informational page, with a sample movie and the streaming platforms. Its only entry point is at the bottom: "Let's go!" or, with an open session, "Continue as …".
 2. **Login**: Google, email and password (sign up, reset) or guest, over the poster wall.
 3. **Survey** (`Quest`): platforms (with "Recommend me anywhere"), mood, context, 4 duels and favorites. Each signal is detailed in [docs/recomendacion.md](docs/recomendacion.md).
 4. **Loading** (`Loading`, waits for `POST /recommend`) and **Results** (`Results`). Fine-tuning reorders the same candidates without calling the backend again; changing the language or a filter fetches new ones. The number of movies is changed right there; platforms are only chosen at the start of the survey.
 5. **My profile** (`Profile`, `#perfil`, signed-in only): saved surveys and sign out. Repeating the survey, starting over, deleting a saved one and opening one while another is half-done all ask for confirmation.
+
+Sharing results sends a link (`#lista-<id>-<id>…`, TMDB ids) that opens those same movies (`Shared`) for anyone, without the answers of whoever sent it. "Were the recommendations useful?" is stored anonymously on the backend (`POST /feedback`).
 
 FAQ and Contact are separate screens (`#faq`, `#contacto`). All text lives in `src/i18n.ts` in Spanish and English; any new text must carry both versions.
 
@@ -130,7 +132,8 @@ scripts/smoke.mjs     smoke test with the vercel.json headers (npm run smoke)
 src/
   main.tsx            mounts <App />
   App.tsx             shell: header (nav, My profile, language), current screen, confirmation notices, toast
-  auth.ts             Firebase Authentication: Google, email/password, reset, sign out, session listener
+  auth.ts             session: the functions the app uses; downloads firebase.ts separately so the landing doesn't wait for it
+  firebase.ts         Firebase Authentication: Google, email/password, reset, sign out, session listener
   words.ts            splitWords: words with stable keys (animated headlines)
   useGoogleSignIn.ts  Google button hook (loading state and notices), shared by Welcome and Login
   assets/             MiPeli logos (frontend and backend) and, in platforms/, those of the streaming platforms (PNG/JPG, esbuild copies them with a hash to dist/)
@@ -145,8 +148,8 @@ src/
   recommend.eval.ts   quality run with 11 profiles against the API (npm run eval)
   recommend.check.ts  quick check of those rules (npm run check)
   steps/              one file per survey step, plus StepHeader
-  screens/            one screen per file (Welcome, Login, Quest, Loading, Results, Profile, Faq, Contact)
-  components/         Button, Reveal, PosterGallery, Movie, PosterWall, ConfirmDialog, SiteNav, Ambient, Rise, CountUp, GoogleG,
+  screens/            one screen per file (Welcome, Login, Quest, Loading, Results, Shared, Profile, Faq, Contact)
+  components/         Button, Reveal, PosterGallery, Movie, PosterWall, ConfirmDialog, SiteNav, Footer, MoviesById, Ambient, Rise, GoogleG,
                       Credits (TMDB, JustWatch and OMDb attributions), DriftWall (React Bits wall, .jsx)
   styles/global.css   design tokens (color, radii, type) and mp-* classes
 ```
@@ -169,7 +172,7 @@ The Google button follows the dark theme of the [Sign in with Google brand guide
 
 ## Data credits
 
-TMDB requires showing its logo and the notice "This product uses the TMDB API but is not endorsed or certified by TMDB", plus crediting JustWatch for platform data; OMDb asks to cite its CC BY-NC 4.0 license. All of that is in the Credits section of Contact (`src/components/Credits.tsx`) and **must not be removed** when connecting the backend.
+TMDB requires showing its logo and the notice "This product uses the TMDB API but is not endorsed or certified by TMDB", plus crediting JustWatch for platform data; OMDb asks to cite its CC BY-NC 4.0 license. All of that is in the Credits section of Contact (`src/components/Credits.tsx`) and, in short form, in the footer of every other screen (`src/components/Footer.tsx`), and **must not be removed** when connecting the backend.
 
 ## Author
 
