@@ -33,6 +33,10 @@ function affinity(m: Movie, a: Movie) {
 
 // Sin nota de IMDb, una película cuenta como una del montón (ni la premia ni la hunde)
 const NO_RATING = 6.5;
+// Las de antes de 1970 bajan salvo que sean clásicos (Psicosis, Vértigo) o que alguna favorita sea de esa época
+const OLD_YEAR = 1970;
+const CLASSIC = 8.2;
+const OLD_PENALTY = 1.5;
 // TMDB la recomienda a partir de esa elegida (viaAnchors): pesa como tener mucho en común
 const VIA_ANCHOR = 1;
 
@@ -44,23 +48,45 @@ const sagaOf = (m: Movie) => (m.collection ? `c${m.collection}` : saga(m.title))
 
 // Variedad: como mucho 2 del mismo director (el backend trae las de los directores de las favoritas: sin tope, con Interestelar
 // y El Origen sería todo Nolan) y 1 por saga (que no sea todo Batman). Las que sobran bajan al final, en su orden
+// Si alguna favorita es de imagen real (Paddington 2 junto a Coco), no todo es animación: hasta 6, y entra Mi pobre angelito.
+// Las de nota baja en IMDb (Clifford, 5,9) también bajan: mejor otra animada buena que rellenar con una floja
 const MAX_PER_DIRECTOR = 2;
 const MAX_PER_SAGA = 1;
-function spread(recs: Rec[]) {
+const MAX_ANIMATED = 6;
+const WEAK = 6.5;
+const animated = (m: Movie) => m.genres.includes('Animación');
+function spread(recs: Rec[], maxAnimated: number) {
   const directors = new Map<string, number>(), sagas = new Map<string, number>();
   const first: Rec[] = [], later: Rec[] = [];
+  let cartoons = 0;
   for (const r of recs) {
     const s = sagaOf(r);
     const byDirector = r.director ? directors.get(r.director) ?? 0 : 0;
-    if (byDirector >= MAX_PER_DIRECTOR || (sagas.get(s) ?? 0) >= MAX_PER_SAGA) {
+    if (byDirector >= MAX_PER_DIRECTOR || (sagas.get(s) ?? 0) >= MAX_PER_SAGA || (animated(r) && cartoons >= maxAnimated) || (r.imdb ?? WEAK) < WEAK) {
       later.push(r);
       continue;
     }
     if (r.director) directors.set(r.director, byDirector + 1);
     sagas.set(s, (sagas.get(s) ?? 0) + 1);
+    if (animated(r)) cartoons++;
     first.push(r);
   }
   return { first, later };
+}
+
+// Variedad: si en el top no hay ninguna poco conocida, la mejor con pocos votos en TMDB y buena nota entra como 10.ª
+// (`dated`: las antiguas que bajan tampoco entran por aquí)
+const TOP = 10;
+const GEM_VOTES = 2000;
+const GEM_RATING = 7.3;
+function withGem(recs: Rec[], dated: (m: Movie) => boolean) {
+  const known = (r: Rec) => r.votes == null || r.votes >= GEM_VOTES;
+  if (!recs.slice(0, TOP).every(known)) return recs;
+  const at = recs.findIndex((r, i) => i >= TOP && !known(r) && (r.imdb ?? 0) >= GEM_RATING && r.flags.length === 0 && !dated(r));
+  if (at < 0) return recs;
+  const out = [...recs];
+  out.splice(TOP - 1, 0, ...out.splice(at, 1));
+  return out;
 }
 
 // Siempre algunas de los directores de las favoritas, aunque el ánimo empuje otros géneros (quien elige El viaje de Chihiro
@@ -94,6 +120,10 @@ export function recommend(a: Answers, movies: Movie[]): Rec[] {
   const moodGenres = new Set(a.moods.flatMap(genresOf));
   const rules = companyRules[a.company];
   const banned = new Set([...a.avoid, ...rules.ban]);
+  const favorites = anchors.filter(x => a.liked.includes(idOf(x.m))).map(x => x.m);
+  const isOld = (m: Movie) => m.year !== null && m.year < OLD_YEAR;
+  const likesOld = favorites.some(isOld);
+  const dated = (m: Movie) => isOld(m) && !likesOld && (m.imdb ?? 0) < CLASSIC;
 
   const rank = (m: Movie) => {
     const hits = anchors.filter(x => x.m.id !== m.id)
@@ -104,7 +134,8 @@ export function recommend(a: Answers, movies: Movie[]): Rec[] {
     const score = (m.imdb ?? NO_RATING) / 10
       + Math.min(2, m.genres.filter(g => moodGenres.has(g)).length) * 1.6
       + taste
-      + m.genres.filter(g => rules.boost.includes(g)).length * 0.5;
+      + m.genres.filter(g => rules.boost.includes(g)).length * 0.5
+      - (dated(m) ? OLD_PENALTY : 0);
 
     const reasons: Reason[] = [];
     if (best && m.director && m.director === best.other.director) reasons.push({ kind: 'director', ref: best.other.title });
@@ -124,7 +155,6 @@ export function recommend(a: Answers, movies: Movie[]): Rec[] {
     .filter(m => !known.has(idOf(m)) && !m.genres.some(g => banned.has(g)) && !duelSagas.has(sagaOf(m)))
     .map(rank)
     .sort((x, y) => x.rec.flags.length - y.rec.flags.length || y.score - x.score)
-    .map(r => r.rec));
-  const favorites = anchors.filter(x => a.liked.includes(idOf(x.m))).map(x => x.m);
-  return [...withDirectors(first, favorites), ...later];
+    .map(r => r.rec), favorites.some(m => !animated(m)) ? MAX_ANIMATED : Infinity);
+  return withGem([...withDirectors(first, favorites), ...later], dated);
 }

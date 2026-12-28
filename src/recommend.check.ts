@@ -23,7 +23,7 @@ const ok = (cond: boolean, msg: string) => { if (!cond) throw new Error(`recomme
 const ids = (a: Partial<Answers>) => recommend({ ...base, ...a }, catalog).map(idOf);
 const byId = (id: string) => catalog.find(m => idOf(m) === id)!;
 // Ids de TMDB de las candidatas que se usan abajo
-const COCO = '354912', OLDBOY = '670', SEVEN = '807', PARASITE = '496243', DRIVE = '64690', MOTHER = '30018', PAST_LIVES = '666277';
+const COCO = '354912', OLDBOY = '670', SEVEN = '807', PARASITE = '496243', DRIVE = '64690', MOTHER = '30018', PAST_LIVES = '666277', SUPERBAD = '8363';
 
 ok(ids({}).length === catalog.length, 'sin filtros salen todas');
 ok(ids({ avoid: ['Terror'] }).every(id => !byId(id).genres.includes('Terror')), 'evitar un género lo excluye');
@@ -52,7 +52,7 @@ ok(via[0].id === 3 && via[0].reasons[0]?.kind === 'liked' && via[0].reasons[0].r
 
 // Del mismo director, como mucho dos arriba: la tercera baja al final aunque tenga mejor puntaje
 const byBong = (id: number): Movie => ({ ...byId(PARASITE), id, title: `Bong ${'ABC'[id - 4]}`, viaAnchors: [] });
-const weak: Movie = { ...byId(DRIVE), id: 7, director: 'Otro', genres: ['Romance'], imdb: 1 }; // peor puntaje que las tres
+const weak: Movie = { ...byId(DRIVE), id: 7, director: 'Otro', genres: ['Romance'], imdb: 7 }; // peor puntaje que las tres (Romance no va con tension)
 const spread = recommend({ ...base, liked: [OLDBOY] }, [byId(OLDBOY), byBong(4), byBong(5), byBong(6), weak]).map(m => m.id);
 const bong = (id: number) => id >= 4 && id <= 6;
 ok(spread.length === 4 && bong(spread.at(-1)!) && spread[2] === 7, 'la tercera del mismo director baja al final');
@@ -72,7 +72,7 @@ ok(us[0] === 32, 'EE. UU. no cuenta como mismo país');
 
 // La mejor del director de una favorita entra como 3.ª aunque su puntaje la deje más abajo
 const filler = (id: number): Movie => ({ ...byId(SEVEN), id, title: `F${id}`, director: `F${id}`, imdb: 9 });
-const ghibli: Movie = { ...byId(COCO), id: 40, title: 'El castillo ambulante', director: byId(COCO).director, genres: ['Familia'], imdb: 5, cast: [] };
+const ghibli: Movie = { ...byId(COCO), id: 40, title: 'El castillo ambulante', director: byId(COCO).director, genres: ['Familia'], imdb: 7, cast: [] };
 const slots = recommend({ ...base, liked: [COCO] }, [byId(COCO), ...[50, 51, 52, 53, 54].map(filler), ghibli]).map(m => m.id);
 ok(slots[2] === 40, 'la del director de una favorita entra como tercera');
 const offGenre = { ...ghibli, genres: ['Acción'] };
@@ -90,5 +90,27 @@ const kingReturn: Movie = { ...byId(SEVEN), id: 71, title: 'El retorno del rey',
 const afterDuel = recommend({ ...base, duelPicks: ['70'] }, [fellowship, kingReturn, weak]).map(m => m.id);
 ok(!afterDuel.includes(71) && afterDuel.includes(7), 'no se recomienda la saga de una ganadora de los duelos');
 ok(recommend(base, [kingReturn, weak]).some(m => m.id === 71), 'sin ese duelo, sí');
+
+// Antes de 1970 baja si no es un clásico, salvo que alguna favorita sea de esa época
+const old = (id: number, year: number, imdb: number): Movie => ({ ...byId(SEVEN), id, title: `O${id}`, director: `O${id}`, year, imdb });
+const oldIds = recommend(base, [old(80, 1940, 8), old(81, 2004, 7.6), old(82, 1960, 8.5)]).map(m => m.id);
+ok(oldIds[0] === 82 && oldIds.at(-1) === 80, 'una antigua que no es clásico baja; un clásico no');
+ok(recommend({ ...base, liked: ['83'] }, [old(83, 1942, 8.5), old(80, 1940, 8), old(81, 2004, 7.6)])[0].id === 80, 'con una favorita antigua no baja');
+
+// Con una favorita de imagen real, como mucho 6 animadas arriba; si todas las favoritas son animadas, sin tope
+const toon = (id: number): Movie => ({ ...byId(COCO), id, title: `T${id}`, director: `T${id}`, imdb: 9 });
+const live: Movie = { ...byId(COCO), id: 99, title: 'Mi pobre angelito', director: 'CC', genres: ['Comedia', 'Familia'], imdb: 7 };
+const pool = [byId(COCO), { ...byId(SUPERBAD), genres: ['Comedia', 'Familia'] }, ...[90, 91, 92, 93, 94, 95, 96].map(toon), live];
+ok(recommend({ ...base, moods: ['cozy'], liked: [COCO, SUPERBAD] }, pool).slice(0, 7).some(m => m.id === 99), 'entra una de imagen real');
+ok(recommend({ ...base, moods: ['cozy'], liked: [COCO] }, pool).slice(0, 7).every(m => m.id !== 99), 'todas animadas: sin tope');
+ok(recommend({ ...base, moods: ['cozy'], liked: [COCO, SUPERBAD] }, [...pool.slice(0, -1), { ...live, imdb: 5.9 }]).at(-1)!.id === 99, 'una floja no rellena el tope');
+
+// Si el top 10 es todo muy conocido, la mejor poco conocida con buena nota entra como 10.ª
+const famous = (id: number): Movie => ({ ...filler(id), votes: 20000 });
+const gem: Movie = { ...filler(110), votes: 900, imdb: 7.5, genres: ['Romance'] };
+const famous11 = [100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 111].map(famous);
+ok(recommend(base, [...famous11, gem])[9].id === 110, 'una poco conocida entra en el top 10');
+ok(recommend(base, [...famous11, { ...gem, imdb: 6 }]).at(-1)!.id === 110, 'si su nota es baja, no');
+ok(recommend(base, [...famous11, { ...gem, year: 1947 }]).at(-1)!.id === 110, 'si es antigua y no es un clásico, tampoco');
 
 console.log('recommend: ok');

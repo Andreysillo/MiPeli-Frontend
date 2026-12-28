@@ -64,8 +64,8 @@ async function run(p: Profile) {
       + ` · Con razón "parecida a": ${pct(top.filter(m => m.reasons.some(r => r.kind !== 'mood' && r.kind !== 'platform')).length, top.length)}`
       + ` · IMDb medio: ${(top.reduce((s, m) => s + (m.imdb ?? 0), 0) / Math.max(1, top.filter(m => m.imdb).length)).toFixed(1)}`
       + ` · Con marcas: ${top.filter(m => m.flags.length).length}`, '',
-    '| # | Película | IMDb | Géneros | Por qué | Relevancia (1-5) |', '|---|---|---|---|---|---|',
-    ...top.map((m, i) => `| ${i + 1} | ${m.title} (${m.year ?? '?'}) | ${m.imdb ?? '-'} | ${m.genres.join(', ')} | ${reasonText(m)} | |`), '',
+    '| # | Película | IMDb | Votos TMDB | Géneros | Por qué | Relevancia (1-5) |', '|---|---|---|---|---|---|---|',
+    ...top.map((m, i) => `| ${i + 1} | ${m.title} (${m.year ?? '?'}) | ${m.imdb ?? '-'} | ${m.votes ?? '-'} | ${m.genres.join(', ')} | ${reasonText(m)} | |`), '',
   ];
   console.log(lines.join('\n'));
 }

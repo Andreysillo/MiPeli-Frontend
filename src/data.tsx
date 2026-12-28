@@ -20,6 +20,7 @@ export type Movie = {
   runtime: number | null; country: string | null; overview: string; poster: string | null; imdb: number | null;
   platforms: Platform[]; viaAnchors: number[];
   collection?: number | null; // la saga en TMDB (El Padrino I, II y III comparten la misma); las guardadas antes no la traen
+  votes?: number | null; // votos en TMDB, cuán conocida es; las guardadas antes no los traen
 };
 // Las respuestas de la encuesta (liked, duelPicks, seen…) guardan el id de TMDB como texto, como lo recibe el backend
 export const idOf = (m: Movie) => String(m.id);
