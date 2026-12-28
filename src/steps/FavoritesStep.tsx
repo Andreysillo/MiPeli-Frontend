@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Check, X } from '@phosphor-icons/react';
-import { idOf, posterOf, type Movie } from '../data';
+import { idOf, posterAt, type Movie } from '../data';
 import { isAbort } from '../api';
 import Button from '../components/Button';
 import { MAX_FAVORITES, MIN_QUERY, SEARCH_DELAY_MS, loadSuggestions, readySuggestions, searchMovies } from '../survey';
@@ -11,8 +11,6 @@ import StepHeader from './StepHeader';
 
 type Search = 'idle' | 'loading' | 'done' | 'error';
 
-// La lista de resultados es diminuta: el póster de 92 px de ancho de TMDB basta (el de reemplazo se queda igual)
-const thumbOf = (m: Movie) => posterOf(m).replace('/t/p/w500/', '/t/p/w92/');
 // Huecos que se ven mientras llegan las sugerencias
 const WAITING = [1, 2, 3, 4, 5, 6];
 
@@ -26,7 +24,6 @@ export default function FavoritesStep() {
   const full = st.liked.length >= MAX_FAVORITES;
   const matches = results.filter(m => !st.liked.includes(idOf(m)));
   // Los chips de las elegidas
-  // hasta que Mi perfil traiga las películas del backend por id
   const chosen = st.liked.flatMap(id => st.picked[id] ?? []); // sin datos todavía (se reabrió una encuesta y no llegaron) no se dibuja
 
   // Busca 300 ms después de la última tecla y cancela la búsqueda anterior: así no se pisan resultados viejos
@@ -68,7 +65,7 @@ export default function FavoritesStep() {
               {matches.map(m => (
                 <li key={m.id}>
                   <button onClick={() => add(m)}>
-                    <img src={thumbOf(m)} alt="" width={40} height={60} />
+                    <img src={posterAt(m, 92)} alt="" width={40} height={60} />
                     <span className="mp-search-title">{m.title}</span>
                     <span className="mp-label tnum">{dotted(m.year, m.director)}</span>
                   </button>
@@ -78,15 +75,14 @@ export default function FavoritesStep() {
           )}
         </div>
 
-        <div data-reveal className="mp-stack" style={{ gap: 10 }} aria-live="polite">
-          <span className="mp-kicker tnum">{t.picked(st.liked.length)}</span>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, minHeight: 40 }}>
-            {chosen.map(m => (
-              <button key={m.id} className="mp-chip" onClick={() => toggle(m)} aria-label={`${t.remove} ${m.title}`}>
-                {m.title}<X size={14} weight="bold" aria-hidden />
-              </button>
-            ))}
-          </div>
+        {/* Sin elegidas no ocupa sitio (:empty), pero la región sigue ahí para que se anuncie la primera */}
+        <div className="mp-picked" aria-live="polite">
+          {st.liked.length > 0 && <span className="mp-kicker tnum">{t.picked(st.liked.length)}</span>}
+          {chosen.map(m => (
+            <button key={m.id} className="mp-chip" onClick={() => toggle(m)} aria-label={`${t.remove} ${m.title}`}>
+              {m.title}<X size={14} weight="bold" aria-hidden />
+            </button>
+          ))}
         </div>
 
         <div data-reveal className="mp-stack" style={{ gap: 12 }}>
@@ -103,7 +99,7 @@ export default function FavoritesStep() {
             {suggestions.data?.map(m => (
               <button key={m.id} className="mp-poster-btn mp-sug" aria-pressed={st.liked.includes(idOf(m))} aria-label={m.title}
                 disabled={full && !st.liked.includes(idOf(m))} onClick={() => toggle(m)}>
-                <img src={posterOf(m)} alt="" />
+                <img src={posterAt(m, 342)} alt="" width={342} height={513} />
                 <span className="mp-check"><Check size={14} weight="bold" aria-hidden /></span>
               </button>
             ))}

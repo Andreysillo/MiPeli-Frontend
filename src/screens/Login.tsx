@@ -109,6 +109,14 @@ export default function Login() {
           <h1 data-reveal className="mp-title">{register ? t.registerTitle : t.loginTitle}</h1>
           <p data-reveal className="mp-lead">{t.loginBenefit}</p>
 
+          {/* Primero los accesos de un toque; el correo, para quien lo prefiera, debajo */}
+          <div data-reveal className="mp-stack" style={{ gap: 8 }}>
+            <Button variant="google" block icon={<GoogleG />} onClick={google} disabled={googleBusy} aria-busy={googleBusy}>{t.google}</Button>
+            <Button variant="secondary" block icon={<UserCircle size={20} aria-hidden />} onClick={enterSurvey}>{t.guest}</Button>
+            <p className="mp-label" style={{ textAlign: 'center' }}>{t.guestNote}</p>
+          </div>
+          <p data-reveal className="mp-or" aria-hidden>{t.or}</p>
+
           <div data-reveal className="mp-seg" role="group" aria-label={t.loginTitle}>
             <button type="button" aria-pressed={!register} onClick={() => switchMode('login')}>{t.tabLogin}</button>
             <button type="button" aria-pressed={register} onClick={() => switchMode('register')}>{t.tabRegister}</button>
@@ -142,13 +150,6 @@ export default function Login() {
             <Button type="submit" block disabled={working} aria-busy={working}>{register ? t.submitRegister : t.submitLogin}<ArrowRight size={18} weight="bold" aria-hidden /></Button>
             {!register && <button type="button" className="mp-linkbtn" onClick={() => switchMode('reset')}>{t.forgot}</button>}
           </form>
-
-          <p data-reveal className="mp-or" aria-hidden>{t.or}</p>
-          <div data-reveal className="mp-stack" style={{ gap: 8 }}>
-            <Button variant="google" block icon={<GoogleG />} onClick={google} disabled={googleBusy} aria-busy={googleBusy}>{t.google}</Button>
-            <Button variant="ghost" block icon={<UserCircle size={20} aria-hidden />} onClick={enterSurvey}>{t.guest}</Button>
-            <p className="mp-label" style={{ textAlign: 'center' }}>{t.guestNote}</p>
-          </div>
         </div>
       </div>
     </section>

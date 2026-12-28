@@ -8,9 +8,9 @@ const dev = process.argv.includes('--dev');
 const firebaseKeys = ['FIREBASE_API_KEY', 'FIREBASE_AUTH_DOMAIN', 'FIREBASE_PROJECT_ID', 'FIREBASE_APP_ID'];
 
 const options = {
-  entryPoints: ['src/main.tsx', 'index.html'],
+  entryPoints: ['src/main.tsx', 'index.html', 'favicon.svg'],
   bundle: true,
-  loader: { '.html': 'copy', '.woff2': 'file', '.png': 'file', '.jpg': 'file' },
+  loader: { '.html': 'copy', '.svg': 'copy', '.woff2': 'file', '.png': 'file', '.jpg': 'file' },
   entryNames: '[name]',
   outdir: 'dist',
   sourcemap: dev,

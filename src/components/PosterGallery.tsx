@@ -139,7 +139,7 @@ function Detail({ m, source, opener, onClosed, onRefine }: DetailProps) {
       <button className="btn btn-secondary btn-sm mp-dlg-close" onClick={close}><X size={18} aria-hidden />{t.close}</button>
       <div className="mp-dlg-inner">
         <header className="mp-dlg-head">
-          <p data-dlg className="mp-cap tnum">{dotted(m.year, country)}</p>
+          <p data-dlg className="mp-cap tnum">{dotted(m.year, country, runtime(m.runtime))}</p>
           <h2 id="mp-dlg-title" className="mp-dlg-title">
             {titleWords(m.title).map(({ word, key }) => <Fragment key={key}><span className="mp-mask"><span>{word}</span></span>{' '}</Fragment>)}
           </h2>
@@ -153,18 +153,16 @@ function Detail({ m, source, opener, onClosed, onRefine }: DetailProps) {
         <div className="mp-dlg-grid">
           <div ref={frame} className="mp-dlg-poster"><FramedPoster m={m} /></div>
           <div className="mp-stack" style={{ gap: 28, minWidth: 0 }}>
-            <div data-dlg>
-              <Rows>
-                {m.year !== null && <Row label={t.yearL}>{m.year}</Row>}
-                {m.runtime !== null && <Row label={t.runtimeL}>{runtime(m.runtime)}</Row>}
-                {m.genres.length > 0 && <Row label={t.genresL}>{m.genres.map(g => genreName(g, st.lang)).join(', ')}</Row>}
-                {country && <Row label={t.countryL}>{country}</Row>}
-                {m.imdb !== null && <Row label="IMDb"><Imdb m={m} /></Row>}
-              </Rows>
-            </div>
+            {/* Primero lo que decide (de qué va y dónde verla); el año, el país y la duración ya están bajo el título */}
             {m.overview && <p data-dlg className="mp-dlg-overview">{m.overview}</p>}
             <div data-dlg><Reasons m={m} /></div>
             <div data-dlg className="mp-watch"><WatchOn m={m} big label={t.watchNow} /></div>
+            <div data-dlg>
+              <Rows>
+                {m.genres.length > 0 && <Row label={t.genresL}>{m.genres.map(g => genreName(g, st.lang)).join(', ')}</Row>}
+                {m.imdb !== null && <Row label="IMDb"><Imdb m={m} /></Row>}
+              </Rows>
+            </div>
             <p data-dlg className="mp-label">{t.availability} <a href="https://www.justwatch.com" target="_blank" rel="noopener noreferrer" translate="no" style={{ color: 'inherit', textDecoration: 'underline' }}>JustWatch</a></p>
             <div data-dlg className="mp-refine">
               <Button variant="secondary" size="sm" icon={<ThumbsUp size={18} aria-hidden />} onClick={() => refine('more')}>{t.refineMore}</Button>
@@ -263,6 +261,7 @@ export default function PosterGallery({ movies }: Readonly<{ movies: Rec[] }>) {
             <h2 key={m.id} className="mp-spec-title">{m.title}</h2>
             <p className="mp-label">{m.genres.map(g => genreName(g, st.lang)).join(' · ')}</p>
             <Reasons m={m} />
+            <WatchOn m={m} />
             <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginTop: 6 }}>
               <Button size="sm" icon={null} onClick={e => setOpen({ i: active, source: track.current!.children[active] as HTMLElement, opener: e.currentTarget })}>
                 {t.seeDetails}<ArrowRight size={16} weight="bold" aria-hidden />

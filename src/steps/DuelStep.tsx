@@ -3,7 +3,7 @@ import { Question } from '@phosphor-icons/react';
 import gsap from 'gsap';
 import Button from '../components/Button';
 import { idOf, posterOf, type Movie } from '../data';
-import { duelsKey, loadDuels, readyDuels } from '../survey';
+import { duelsKey, loadDuels, readyDuels, withoutPair } from '../survey';
 import { dotted } from '../components/Movie';
 import { useRemote } from '../useRemote';
 import { useApp } from '../store';
@@ -53,7 +53,9 @@ function Duels({ duels, onDone }: Readonly<{ duels: [Movie, Movie][]; onDone: ()
   const advance = (winner?: Movie) => {
     busy.current = false;
     const id = winner && idOf(winner);
-    const duelPicks = id && !st.duelPicks.includes(id) ? [...st.duelPicks, id] : st.duelPicks;
+    // Si volvió a este duelo, lo que eligió antes en él se reemplaza
+    const others = withoutPair(st.duelPicks, pair);
+    const duelPicks = id ? [...others, id] : others;
     const picked = winner ? { ...st.picked, [idOf(winner)]: winner } : st.picked;
     if (st.duelIdx < duels.length - 1) set({ duelPicks, picked, duelIdx: st.duelIdx + 1 });
     else { set({ duelPicks, picked }); onDone(); }
@@ -74,14 +76,12 @@ function Duels({ duels, onDone }: Readonly<{ duels: [Movie, Movie][]; onDone: ()
 
   return (
     <>
-      <StepHeader kicker={t.duelOf(st.duelIdx + 1, duels.length)} title={t.duelQ} hint={t.duelHint} />
-      <div data-reveal className="mp-duel-skip">
-        <Button variant="secondary" icon={<Question size={20} weight="bold" aria-hidden />} onClick={() => { if (!busy.current) advance(); }}>{t.duelSkip}</Button>
-      </div>
+      <StepHeader kicker={t.duelOf(st.duelIdx + 1, duels.length)} title={t.duelQ} hint={t.duelHint}
+        action={<Button variant="secondary" icon={<Question size={20} weight="bold" aria-hidden />} onClick={() => { if (!busy.current) advance(); }}>{t.duelSkip}</Button>} />
       <div className="mp-duel" ref={ref}>
         {[0, 1].map(i => (
           <button key={pair[i].id} data-reveal className="mp-poster-btn" onClick={() => choose(i)} aria-label={dotted(pair[i].title, pair[i].year, pair[i].director).replaceAll(' · ', ', ')} style={{ order: i * 2 }}>
-            <img src={posterOf(pair[i])} alt="" />
+            <img src={posterOf(pair[i])} alt="" width={500} height={750} />
           </button>
         ))}
         <span className="mp-label" style={{ order: 1 }} aria-hidden>{t.duelVs}</span>

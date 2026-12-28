@@ -3,7 +3,7 @@ import { ArrowRight, FolderOpen, PencilSimple, Plus, SignOut, Trash, WarningCirc
 import { usesPassword } from '../auth';
 import Button from '../components/Button';
 import ConfirmDialog from '../components/ConfirmDialog';
-import { posterOf, type Movie } from '../data';
+import { posterAt, type Movie } from '../data';
 import { MAX_NAME, knownMovies, loadMovies, type Run } from '../history';
 import type { Strings } from '../i18n';
 import { useApp } from '../store';
@@ -48,7 +48,7 @@ function RunCard({ run, movies, onOpen, onDelete, onRename }: CardProps) {
   return (
     <li data-reveal className="mp-card mp-run">
       <div className="mp-run-thumbs" aria-hidden>
-        {thumbs.map(m => <img key={m.id} src={posterOf(m)} alt="" width={400} height={600} loading="lazy" />)}
+        {thumbs.map(m => <img key={m.id} src={posterAt(m, 92)} alt="" width={400} height={600} loading="lazy" />)}
       </div>
       <div className="mp-stack" style={{ gap: 6, minWidth: 0 }}>
         <p className="mp-kicker tnum">{date}</p>

@@ -8,7 +8,7 @@ import DuelStep from '../steps/DuelStep';
 import FavoritesStep from '../steps/FavoritesStep';
 import MoodStep from '../steps/MoodStep';
 import PlatformsStep from '../steps/PlatformsStep';
-import { buildSteps, loadDuels, loadSuggestions, type Step } from '../survey';
+import { buildSteps, loadDuels, loadSuggestions, readyDuels, withoutPair, type Step } from '../survey';
 import { useApp } from '../store';
 
 const stepClass = (i: number, current: number) => {
@@ -54,6 +54,11 @@ export default function Quest() {
     if (kind === 'context') loadDuels(st).catch(() => {});
     set(isLast ? { screen: 'loading', questActive: false } : { qi: qi + 1 });
   };
+  // Dentro de los duelos, "Atrás" vuelve al duelo anterior (y suelta lo elegido en él); en el primero, al paso anterior
+  const back = () => {
+    const previous = kind === 'duel' && st.duelIdx > 0 ? readyDuels(st)?.[st.duelIdx - 1] : undefined;
+    set(previous ? { duelIdx: st.duelIdx - 1, duelPicks: withoutPair(st.duelPicks, previous) } : { qi: qi - 1 });
+  };
   // El ánimo es la única pregunta obligatoria; en las opcionales sin respuesta el botón dice "Omitir"
   let nextLabel = t.next;
   if (isLast) nextLabel = t.seeResult;
@@ -73,8 +78,11 @@ export default function Quest() {
         </Reveal>
 
         <div className="mp-actionbar" style={{ display: 'flex', gap: 12, justifyContent: 'space-between' }}>
-          {qi > 0 ? <Button variant="secondary" icon={<ArrowLeft size={18} aria-hidden />} onClick={() => set({ qi: qi - 1 })}>{t.back}</Button> : <span />}
-          <Button disabled={kind === 'mood' && st.moods.length === 0} onClick={next}>{nextLabel}<ArrowRight size={18} weight="bold" aria-hidden /></Button>
+          {qi > 0 ? <Button variant="secondary" icon={<ArrowLeft size={18} aria-hidden />} onClick={back}>{t.back}</Button> : <span />}
+          {/* En los duelos se avanza tocando un póster: el botón de aquí se salta los que falten, así que lo dice y no es el rojo */}
+          {kind === 'duel'
+            ? <Button variant="ghost" onClick={next}>{t.skipDuels}<ArrowRight size={18} aria-hidden /></Button>
+            : <Button disabled={kind === 'mood' && st.moods.length === 0} onClick={next}>{nextLabel}<ArrowRight size={18} weight="bold" aria-hidden /></Button>}
         </div>
       </div>
     </section>

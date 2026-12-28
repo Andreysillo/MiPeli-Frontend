@@ -1,5 +1,5 @@
 // Prueba de humo: sirve dist/ con las mismas cabeceras de vercel.json (CSP incluida) y comprueba que la app
-// cargue sin violaciones de CSP ni errores: landing → login → encuesta como invitado (la API se simula).
+// cargue sin violaciones de CSP ni errores: landing → login → encuesta como invitado, Atrás y recarga (la API se simula).
 // `node scripts/smoke.mjs --serve` solo deja el servidor abierto para probar a mano.
 // Requiere un build previo (`npm run build`) y Chrome (en CI ya viene instalado; otro navegador: SMOKE_CHANNEL=msedge).
 import { createServer } from 'node:http';
@@ -8,7 +8,7 @@ import { extname, join, resolve, sep } from 'node:path';
 import { chromium } from 'playwright-core';
 
 const root = resolve('dist');
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2' };
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2' };
 const { headers } = JSON.parse(await readFile('vercel.json', 'utf8'));
 const secure = Object.fromEntries(headers[0].headers.map(h => [h.key, h.value]));
 
@@ -38,7 +38,7 @@ if (process.argv.includes('--serve')) {
       route.fulfill({ json: [], headers: { 'Access-Control-Allow-Origin': '*' } }));
     page.on('pageerror', e => problems.push(`pageerror: ${e.message}`));
     page.on('console', m => {
-      if (m.type() === 'error' && !m.location().url.endsWith('/favicon.ico')) problems.push(`console: ${m.text()} (${m.location().url})`);
+      if (m.type() === 'error') problems.push(`console: ${m.text()} (${m.location().url})`);
     });
     await page.goto(base);
     const cta = page.locator('.lp-cta-btn').first();
@@ -49,6 +49,13 @@ if (process.argv.includes('--serve')) {
     await page.locator('.mp-prow').first().waitFor({ timeout: 5000 });
     await page.getByRole('button', { name: /siguiente/i }).click();
     await page.locator('.mp-mood').first().waitFor({ timeout: 5000 });
+    // Atrás vuelve al paso anterior (no saca del sitio) y recargar no pierde la encuesta
+    await page.goBack();
+    await page.locator('.mp-prow').first().waitFor({ timeout: 5000 });
+    await page.goForward();
+    await page.locator('.mp-mood').first().click();
+    await page.reload();
+    await page.locator('.mp-mood[aria-pressed="true"]').waitFor({ timeout: 5000 });
   } catch (e) {
     problems.push(`flujo: ${e.message.split('\n')[0]}`);
   } finally {
@@ -59,5 +66,5 @@ if (process.argv.includes('--serve')) {
     console.error(problems.join('\n'));
     process.exit(1);
   }
-  console.log('smoke ok: landing → login → encuesta sin errores ni violaciones de CSP');
+  console.log('smoke ok: landing → login → encuesta (Atrás y recarga incluidos) sin errores ni violaciones de CSP');
 }

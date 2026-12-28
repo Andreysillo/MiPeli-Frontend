@@ -7,7 +7,7 @@ const es = {
   continueAs: (user: string) => `Continuar como ${user}`, signOut: 'Cerrar sesión',
   loginTitle: 'Inicia sesión', registerTitle: 'Crea tu cuenta', tabLogin: 'Iniciar sesión', tabRegister: 'Crear cuenta', submitLogin: 'Entrar', submitRegister: 'Crear cuenta',
   nameLabel: 'Nombre', emailLabel: 'Correo electrónico', passwordLabel: 'Contraseña', passwordHint: 'Mínimo 6 caracteres.', showPassword: 'Mostrar contraseña', hidePassword: 'Ocultar contraseña',
-  forgot: '¿Olvidaste tu contraseña?', resetTitle: 'Restablece tu contraseña', resetLead: 'Escribe el correo de tu cuenta y te enviaremos un enlace para crear una contraseña nueva.', resetSubmit: 'Restablece tu contraseña', resetSentTitle: 'Revisa tu correo', resetSent: 'Si ese correo tiene una cuenta, te enviamos un enlace para cambiar la contraseña.', resetSpam: 'Si no lo ves en unos minutos, revisa tu carpeta de correo no deseado o spam. Llega de noreply@…firebaseapp.com.', backToLogin: 'Volver a iniciar sesión', or: 'o',
+  forgot: '¿Olvidaste tu contraseña?', resetTitle: 'Restablece tu contraseña', resetLead: 'Escribe el correo de tu cuenta y te enviaremos un enlace para crear una contraseña nueva.', resetSubmit: 'Restablece tu contraseña', resetSentTitle: 'Revisa tu correo', resetSent: 'Si ese correo tiene una cuenta, te enviamos un enlace para cambiar la contraseña.', resetSpam: 'Si no lo ves en unos minutos, revisa tu carpeta de correo no deseado o spam. Llega de noreply@…firebaseapp.com.', backToLogin: 'Volver a iniciar sesión', or: 'o con tu correo',
   authErrors: {
     'auth/invalid-credential': 'Correo o contraseña incorrectos.', 'auth/invalid-email': 'Ese correo no es válido.',
     'auth/email-already-in-use': 'Ya existe una cuenta con ese correo. Prueba a iniciar sesión.', 'auth/weak-password': 'La contraseña debe tener al menos 6 caracteres.',
@@ -44,6 +44,7 @@ const es = {
   },
 
   // Mi perfil: las encuestas guardadas de la cuenta
+  surveyTitle: 'Encuesta', resultsTitle: 'Tus películas', // títulos de la pestaña del navegador
   myProfile: 'Mi perfil', accountKick: 'Tu cuenta', accountLabel: 'Cuenta',
   deleteAccount: 'Borrar mi cuenta', deleteTitle: '¿Borrar tu cuenta?', deleteText: 'Se borran tu cuenta y todas tus encuestas guardadas. No se puede deshacer.',
   deletePassword: 'Escribe tu contraseña para confirmar', deleteGoogle: 'Para confirmar, elige otra vez tu cuenta de Google.', deleteWithGoogle: 'Confirmar con Google y borrar',
@@ -67,7 +68,7 @@ const es = {
   loginBenefit: 'Con tu cuenta guardas tus encuestas y vuelves a tus resultados cuando quieras.',
   guestNote: 'Como invitado, tus encuestas y resultados no se guardan.',
   saveTitle: 'Guarda tus encuestas y resultados', saveText: 'Con una cuenta, cada encuesta queda en Mi perfil para que vuelvas a verla cuando quieras.', saveCta: 'Iniciar sesión',
-  savedNote: 'Guardada en Mi perfil', unsavedNote: 'Inicia sesión para guardar estos resultados.',
+  savedNote: 'Guardada en Mi perfil', saveResults: 'Guardar resultados',
   savedOn: (date: string) => `Así quedó el ${date}. Dónde verlas es de hoy.`, recalc: 'Recalcular con lo de hoy',
   snapshotLoading: 'Cargando tu encuesta…', snapshotFailed: 'No pudimos cargar esta encuesta.',
 
@@ -115,10 +116,10 @@ const es = {
   picked: (n: number) => (n === 1 ? '1 elegida' : `${n} elegidas`), remove: 'Quitar',
   platformsQ: '¿Dónde quieres verla?', platformsHint: 'Marca las que tengas y solo te mostraremos lo que puedas ver. Se guardan para la próxima vez.',
   platformsAny: 'Recomiéndame donde sea', platformsAnyHint: 'Me da igual dónde verla: mándame lo mejor.',
-  numMoviesLabel: '¿Cuántas películas quieres ver?',
+  numMoviesLabel: '¿Cuántas quieres ver?',
   next: 'Siguiente', skip: 'Omitir', seeResult: 'Ver mis resultados', back: 'Atrás',
 
-  loadingTitle: 'Calculando tu perfil…', loadingDone: (n: number) => (n === 1 ? 'Listo, encontramos tu película' : `Listo, encontramos ${n} películas`), loadingSteps: ['Analizando tus respuestas', 'Buscando películas parecidas', 'Comprobando dónde verlas'],
+  loadingTitle: 'Buscando tus películas…', loadingDone: (n: number) => (n === 1 ? 'Listo, encontramos tu película' : `Listo, encontramos ${n} películas`), loadingSteps: ['Analizando tus respuestas', 'Buscando películas parecidas', 'Comprobando dónde verlas'],
   wakingUp: 'Despertando el servidor: puede tardar hasta un minuto.', recFailed: 'No pudimos traer tus recomendaciones', recFailedHint: 'Revisa tu conexión y vuelve a intentarlo.',
   recRate: (s: number) => `Hubo muchas búsquedas seguidas. Vuelve a intentarlo en ${s} segundos.`,
 
@@ -139,26 +140,25 @@ const es = {
   noResultsTitle: 'Con esos filtros no encontramos nada', noResultsText: 'Prueba quitando alguna restricción: plataformas, duración o géneros a evitar.', relax: 'Relajar filtros',
   galleryHint: (n: number): string => (n === 1 ? 'Toca el póster para ver su ficha.' : 'Desliza, arrastra o usa las flechas. Toca un póster para ver su ficha.'),
   seeDetails: 'Ver ficha', posterOf: (title: string) => `Ver ficha de ${title}`, prev: 'Anterior', close: 'Cerrar',
-  directedBy: 'Dirigida por', starring: 'Reparto', yearL: 'Año', genresL: 'Géneros', runtimeL: 'Duración', countryL: 'País', watchNow: 'Ver ahora en',
+  directedBy: 'Dirigida por', starring: 'Reparto', yearL: 'Año', genresL: 'Géneros', watchNow: 'Ver ahora en',
   whereToWatch: 'Puedes verla en:', notStreaming: 'No está en streaming en Costa Rica', openIn: (p: string) => `Ver en ${p} (abre en otra pestaña)`, imdbOf: (n: number) => `Calificación en IMDb: ${n} de 10`, share: 'Compartir',
   moreForYou: 'Más para ti', moreHint: 'Extras que también encajan con tus respuestas.',
-  wrappedTitle: 'Tu Wrapped de esta sesión', wGenre: 'Género dominante', wRareza: 'Fuera de Hollywood', wCine: 'Cine favorito', wNota: 'Nota media en IMDb',
   usefulAsk: '¿Te sirvieron las recomendaciones?', useful: 'Sí, me sirvieron', notUseful: 'No mucho', thanksFeedback: 'Gracias, lo tendremos en cuenta.',
   redoTitle: '¿Otra ronda?', redoSame: 'Repetir la encuesta', redoFresh: 'Empezar de cero',
 
   continueSurvey: 'Continuar encuesta',
 
-  faqTitle: 'Preguntas frecuentes', faqMore: '¿Te quedó otra duda?', faqMoreD: 'Escribeme y te respondo lo antes posible.', faqWrite: 'Escribeme', faqKick: 'Ayuda',
+  faqTitle: 'Preguntas frecuentes', faqMore: '¿Te quedó otra duda?', faqMoreD: 'Escríbeme y te respondo lo antes posible.', faqWrite: 'Escríbeme', faqKick: 'Ayuda',
   aboutBrand: 'Sobre MiPeli', studioStatement: 'MiPeli es un recomendador de películas. Respondes unas preguntas y te decimos qué ver esta noche, y dónde verlo.',
-  contactLabel: 'Escribeme', creditsLabel: 'Créditos',
+  contactLabel: 'Escríbeme', creditsLabel: 'Créditos',
   privacyLabel: 'Privacidad y datos',
   privacyPoints: [
     'Si entras con Google, Firebase (de Google) recibe tu nombre, correo y foto de perfil para mantener tu sesión. Si creas una cuenta con correo, guarda tu correo, tu nombre y una versión cifrada de tu contraseña, que MiPeli nunca ve. MiPeli solo usa tu nombre, para saludarte.',
     'Para recomendarte, tus respuestas se envían al servidor de MiPeli, que las usa para buscar películas y no las guarda. Como invitado no se guarda nada tuyo en el servidor.',
     'Si tienes sesión, tus encuestas guardadas (respuestas, películas recomendadas, nombre y fecha) se guardan en el servidor, ligadas a tu cuenta, para que las veas desde cualquier dispositivo. Se conservan las 30 más recientes, y al borrar una en Mi perfil se borra también del servidor.',
     'El servidor corre en Render (Estados Unidos) y las encuestas se guardan en MongoDB Atlas. Tu IP solo se usa, en memoria y durante un minuto, para limitar cuántas peticiones se hacen. Los datos de las películas salen de TMDB, y los pósters se cargan directamente desde TMDB, como cualquier imagen.',
-    'No usamos cookies de publicidad ni de seguimiento, y no hay analítica. Para funcionar, MiPeli guarda en tu navegador (almacenamiento local) tu idioma, tus plataformas, lo que prefieres evitar y tu valoración, y Firebase guarda ahí datos técnicos de su servicio y, si inicias sesión, tu sesión. Al entrar con Google, Google puede usar sus propias cookies en su ventana. Si borras los datos del sitio en tu navegador, todo esto desaparece.',
-    'Lo que escribes en el formulario de sugerencias todavía no se envía ni se guarda en ningún lado.',
+    'No usamos cookies de publicidad ni de seguimiento, y no hay analítica. Para funcionar, MiPeli guarda en tu navegador (almacenamiento local) tu idioma, tus plataformas, lo que prefieres evitar y tu valoración; el avance de tu encuesta se guarda solo hasta que cierras la pestaña. Firebase guarda ahí datos técnicos de su servicio y, si inicias sesión, tu sesión. Al entrar con Google, Google puede usar sus propias cookies en su ventana. Si borras los datos del sitio en tu navegador, todo esto desaparece.',
+    'Las sugerencias se envían desde tu propia app de correo: MiPeli no las guarda.',
     'No vendemos ni compartimos tus datos, y no los usamos para publicidad.',
   ],
   privacyDelete: 'Puedes borrar tu cuenta desde Mi perfil, y con ella tus encuestas guardadas en el servidor. Si no puedes entrar a tu cuenta, escríbeme a', privacyNote: 'La borro yo, con tus encuestas.',
@@ -167,10 +167,10 @@ const es = {
   tmdbNotice: 'This product uses the TMDB API but is not endorsed or certified by TMDB.', availability: 'Disponibilidad:',
 
   aboutKick: 'Sobre el autor', authorName: 'Andrey Jiménez',
-  authorBio: 'Estudiante avanzado de Ingeniería en Computación del Tecnológico de Costa Rica (TEC), con una gran pasión por las películas y el software. MiPeli surgio porque honestamente no sabia que peli poner un dia con mi mama, ahi empezo todo',
-  sugLabel: '¿Alguna sugerencia para MiPeli?', sugPh: 'Escríbela aquí…', send: 'Enviar',
+  authorBio: 'Estudiante avanzado de Ingeniería en Computación del Tecnológico de Costa Rica (TEC), con una gran pasión por las películas y el software. MiPeli surgió porque, honestamente, no sabía qué peli poner un día con mi mamá. Ahí empezó todo.',
+  sugLabel: '¿Alguna sugerencia para MiPeli?', sugPh: 'Escríbela aquí…', send: 'Enviar por correo', sugSubject: 'Sugerencia para MiPeli',
 
-  thanksSug: '¡Gracias! Tu sugerencia llegó a Andrey.', linkCopied: 'Enlace copiado', shareFallback: 'Comparte: ',
+  listCopied: 'Lista copiada', shareFallback: 'Comparte: ',
 };
 
 export type Strings = typeof es;
@@ -182,7 +182,7 @@ const en: Strings = {
   continueAs: (user: string) => `Continue as ${user}`, signOut: 'Sign out',
   loginTitle: 'Sign in', registerTitle: 'Create your account', tabLogin: 'Sign in', tabRegister: 'Create account', submitLogin: 'Sign in', submitRegister: 'Create account',
   nameLabel: 'Name', emailLabel: 'Email', passwordLabel: 'Password', passwordHint: 'At least 6 characters.', showPassword: 'Show password', hidePassword: 'Hide password',
-  forgot: 'Forgot your password?', resetTitle: 'Reset your password', resetLead: 'Enter your account’s email and we’ll send you a link to create a new password.', resetSubmit: 'Reset your password', resetSentTitle: 'Check your email', resetSent: 'If that email has an account, we sent you a link to reset the password.', resetSpam: 'If you don’t see it in a few minutes, check your junk or spam folder. It comes from noreply@…firebaseapp.com.', backToLogin: 'Back to sign in', or: 'or',
+  forgot: 'Forgot your password?', resetTitle: 'Reset your password', resetLead: 'Enter your account’s email and we’ll send you a link to create a new password.', resetSubmit: 'Reset your password', resetSentTitle: 'Check your email', resetSent: 'If that email has an account, we sent you a link to reset the password.', resetSpam: 'If you don’t see it in a few minutes, check your junk or spam folder. It comes from noreply@…firebaseapp.com.', backToLogin: 'Back to sign in', or: 'or with your email',
   authErrors: {
     'auth/invalid-credential': 'Wrong email or password.', 'auth/invalid-email': 'That email isn’t valid.',
     'auth/email-already-in-use': 'An account with that email already exists. Try signing in.', 'auth/weak-password': 'The password must be at least 6 characters.',
@@ -218,6 +218,7 @@ const en: Strings = {
   },
 
   // My profile: the account's saved surveys
+  surveyTitle: 'Survey', resultsTitle: 'Your movies',
   myProfile: 'My profile', accountKick: 'Your account', accountLabel: 'Account',
   deleteAccount: 'Delete my account', deleteTitle: 'Delete your account?', deleteText: 'Your account and all your saved surveys will be deleted. This can’t be undone.',
   deletePassword: 'Enter your password to confirm', deleteGoogle: 'To confirm, choose your Google account again.', deleteWithGoogle: 'Confirm with Google and delete',
@@ -241,7 +242,7 @@ const en: Strings = {
   loginBenefit: 'With your account you keep your surveys and come back to your results whenever you like.',
   guestNote: 'As a guest, your surveys and results are not saved.',
   saveTitle: 'Save your surveys and results', saveText: 'With an account, every survey stays in My profile so you can see it again whenever you like.', saveCta: 'Sign in',
-  savedNote: 'Saved in My profile', unsavedNote: 'Sign in to save these results.',
+  savedNote: 'Saved in My profile', saveResults: 'Save results',
   savedOn: (date: string) => `As it was on ${date}. Where to watch is today’s.`, recalc: 'Recalculate with today’s picks',
   snapshotLoading: 'Loading your survey…', snapshotFailed: 'We couldn’t load this survey.',
 
@@ -289,10 +290,10 @@ const en: Strings = {
   picked: (n: number) => `${n} picked`, remove: 'Remove',
   platformsQ: 'Where do you want to watch it?', platformsHint: 'Pick the ones you have and we’ll only show what you can watch. They’re saved for next time.',
   platformsAny: 'Recommend me anywhere', platformsAnyHint: 'I don’t mind where I watch it: just send me the best.',
-  numMoviesLabel: 'How many movies do you want to see?',
+  numMoviesLabel: 'How many do you want?',
   next: 'Next', skip: 'Skip', seeResult: 'See my results', back: 'Back',
 
-  loadingTitle: 'Computing your profile…', loadingDone: (n: number) => (n === 1 ? 'Done, we found your movie' : `Done, we found ${n} movies`), loadingSteps: ['Analyzing your answers', 'Finding similar movies', 'Checking where to watch'],
+  loadingTitle: 'Finding your movies…', loadingDone: (n: number) => (n === 1 ? 'Done, we found your movie' : `Done, we found ${n} movies`), loadingSteps: ['Analyzing your answers', 'Finding similar movies', 'Checking where to watch'],
   wakingUp: 'Waking up the server: this can take up to a minute.', recFailed: 'We couldn’t get your recommendations', recFailedHint: 'Check your connection and try again.',
   recRate: (s: number) => `Too many searches in a row. Try again in ${s} seconds.`,
 
@@ -313,10 +314,9 @@ const en: Strings = {
   noResultsTitle: 'We found nothing with those filters', noResultsText: 'Try removing a restriction: platforms, runtime or genres to avoid.', relax: 'Relax filters',
   galleryHint: (n: number) => (n === 1 ? 'Tap the poster to see its details.' : 'Swipe, drag or use the arrows. Tap a poster to see its details.'),
   seeDetails: 'View details', posterOf: (title: string) => `View details for ${title}`, prev: 'Previous', close: 'Close',
-  directedBy: 'Directed by', starring: 'Starring', yearL: 'Year', genresL: 'Genres', runtimeL: 'Runtime', countryL: 'Country', watchNow: 'Watch now on',
+  directedBy: 'Directed by', starring: 'Starring', yearL: 'Year', genresL: 'Genres', watchNow: 'Watch now on',
   whereToWatch: 'You can watch it on:', notStreaming: 'Not streaming in Costa Rica', openIn: (p: string) => `Watch on ${p} (opens in a new tab)`, imdbOf: (n: number) => `IMDb rating: ${n} out of 10`, share: 'Share',
   moreForYou: 'More for you', moreHint: 'Extras that also fit your answers.',
-  wrappedTitle: 'Your Wrapped for this session', wGenre: 'Top genre', wRareza: 'Outside Hollywood', wCine: 'Favorite cinema', wNota: 'Average IMDb rating',
   usefulAsk: 'Were the recommendations useful?', useful: 'Yes, they helped', notUseful: 'Not really', thanksFeedback: 'Thanks, we’ll keep it in mind.',
   redoTitle: 'Another round?', redoSame: 'Redo the survey', redoFresh: 'Start from scratch',
 
@@ -331,8 +331,8 @@ const en: Strings = {
     'To recommend movies, your answers are sent to MiPeli’s server, which uses them to search and doesn’t store them. As a guest, nothing of yours is stored on the server.',
     'If you are signed in, your saved surveys (answers, recommended movies, name and date) are stored on the server, tied to your account, so you can see them from any device. The 30 most recent are kept, and deleting one in My profile deletes it from the server too.',
     'The server runs on Render (United States) and surveys are stored in MongoDB Atlas. Your IP is only used, in memory and for one minute, to limit how many requests are made. Movie data comes from TMDB, and posters load straight from TMDB, like any image.',
-    'We don’t use advertising or tracking cookies, and there is no analytics. To work, MiPeli keeps your language, your platforms, what you prefer to avoid and your feedback in your browser (local storage), and Firebase keeps technical data of its service there and, if you sign in, your session. When you sign in with Google, Google may use its own cookies in its window. If you clear the site’s data in your browser, all of this disappears.',
-    'What you type in the suggestions form is not sent or stored anywhere yet.',
+    'We don’t use advertising or tracking cookies, and there is no analytics. To work, MiPeli keeps your language, your platforms, what you prefer to avoid and your feedback in your browser (local storage); your survey progress is kept only until you close the tab. Firebase keeps technical data of its service there and, if you sign in, your session. When you sign in with Google, Google may use its own cookies in its window. If you clear the site’s data in your browser, all of this disappears.',
+    'Suggestions are sent from your own email app: MiPeli doesn’t store them.',
     'We don’t sell or share your data, and we don’t use it for advertising.',
   ],
   privacyDelete: 'You can delete your account from My profile, which also deletes your saved surveys on the server. If you can’t sign in, write to me at', privacyNote: 'I’ll delete it for you, surveys included.',
@@ -341,10 +341,10 @@ const en: Strings = {
   tmdbNotice: 'This product uses the TMDB API but is not endorsed or certified by TMDB.', availability: 'Availability:',
 
   aboutKick: 'About the author', authorName: 'Andrey Jiménez',
-  authorBio: 'Advanced Computer Engineering student at the Costa Rica Institute of Technology (TEC), with a deep passion for film and software. MiPeli is born out of the simple need to decide what movie to watch one evening with my mom, and that’s how it all started',
-  sugLabel: 'Any suggestion for MiPeli?', sugPh: 'Write it here…', send: 'Send',
+  authorBio: 'Advanced Computer Engineering student at the Costa Rica Institute of Technology (TEC), with a deep passion for film and software. MiPeli is born out of the simple need to decide what movie to watch one evening with my mom, and that’s how it all started.',
+  sugLabel: 'Any suggestion for MiPeli?', sugPh: 'Write it here…', send: 'Send by email', sugSubject: 'Suggestion for MiPeli',
 
-  thanksSug: 'Thanks! Your suggestion reached Andrey.', linkCopied: 'Link copied', shareFallback: 'Share: ',
+  listCopied: 'List copied', shareFallback: 'Share: ',
 };
 
 export const L: Record<Lang, Strings> = { es, en };

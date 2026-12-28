@@ -57,12 +57,12 @@ export default function App() {
     </div>
   );
 
-  // Cada pantalla nueva empieza arriba y con el foco en el contenido (lectores de pantalla); 'instant' evita el desplazamiento suave de la landing
+  // Cada pantalla y cada paso de la encuesta empieza arriba y con el foco en el contenido (lectores de pantalla); 'instant' evita el desplazamiento suave de la landing
   useLayoutEffect(() => {
     if (firstRender.current) { firstRender.current = false; return; }
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     mainRef.current?.focus({ preventScroll: true });
-  }, [st.screen]);
+  }, [st.screen, st.qi]);
 
   return (
     <StoreContext.Provider value={store}>

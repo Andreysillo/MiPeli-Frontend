@@ -51,15 +51,52 @@ const answersOf = (s: State): Run['answers'] => ({
 });
 
 const KEY = 'mipeli:v1';
-const routes: Record<string, Screen> = { '#home': 'welcome', '#faq': 'faq', '#contacto': 'contacto', '#perfil': 'profile' };
+// Avance de la encuesta en esta pestaña: sobrevive a una recarga y se borra al cerrarla
+const QUEST_KEY = 'mipeli:quest:v1';
+const routes: Record<string, Screen> = {
+  '#home': 'welcome', '#faq': 'faq', '#contacto': 'contacto', '#perfil': 'profile', '#entrar': 'login', '#encuesta': 'quest', '#resultados': 'results',
+};
 // La sesión (loggedIn, user) no se guarda aquí: la restaura Firebase
 const PERSISTED = ['numMovies', 'useful', 'lang', 'avoid', 'ownedPlatforms'] as const;
 
+const QUEST_PERSISTED = [
+  'questSteps', 'qi', 'duelIdx', 'questActive', 'runId', 'snapshot', 'duelSeed', 'duelsFor',
+  'moods', 'maxRuntime', 'company', 'duelPicks', 'liked', 'boosted', 'disliked', 'seen', 'picked',
+] as const;
+const pick = (s: State, keys: readonly (keyof State)[]) => JSON.stringify(Object.fromEntries(keys.map(k => [k, s[k]])));
+
+const SECTION = /^#(top|how|numbers|start)$/; // secciones de la landing: enlaces dentro de la página, no pantallas
+
+// Pantalla y paso que dice el hash. '#encuesta-3' es el tercer paso; sin hash o con uno desconocido, la landing. También va a la
+// landing lo que no se puede mostrar: una encuesta sin empezar (enlace viejo, pestaña nueva) o resultados con otra encuesta a medias
+function fromHash(hash: string, s: Pick<State, 'questSteps' | 'moods' | 'questActive'>): Pick<State, 'screen'> & Partial<State> {
+  const step = /^#encuesta-(\d)$/.exec(hash);
+  const screen = step ? 'quest' : routes[hash] ?? 'welcome';
+  if (screen === 'results' && (s.moods.length === 0 || s.questActive)) return { screen: 'welcome' };
+  if (screen !== 'quest') return { screen };
+  if (s.questSteps.length === 0) return { screen: 'welcome' };
+  const last = s.moods.length > 0 ? s.questSteps.length - 1 : s.questSteps.indexOf('mood'); // el ánimo es obligatorio: sin él no se pasa de ahí
+  return { screen, qi: Math.max(0, Math.min(step ? Number(step[1]) - 1 : 0, last)) };
+}
+const toHash = (s: State) => {
+  if (s.screen === 'quest') return s.qi > 0 ? `#encuesta-${s.qi + 1}` : '#encuesta';
+  if (s.screen === 'welcome') return '';
+  return Object.keys(routes).find(h => routes[h] === s.screen) ?? null; // la carga no tiene dirección propia
+};
+
 function initialState(): State {
   let saved: Partial<State> = {};
+  let quest = blankSurvey();
+  let picked: State['picked'] = {};
   try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { /* storage bloqueado o corrupto */ }
+  try {
+    const { picked: chosen, ...rest } = JSON.parse(sessionStorage.getItem(QUEST_KEY) || '{}');
+    quest = { ...quest, ...rest };
+    picked = chosen ?? {};
+  } catch { /* igual: se empieza sin encuesta */ }
+  // La foto de una encuesta guardada necesita la lista de la cuenta, que al recargar todavía no llegó: se vuelve a abrir desde el perfil
+  const start = quest.snapshot && location.hash === '#resultados' ? { screen: 'profile' as Screen } : fromHash(location.hash, quest);
   return {
-    screen: routes[location.hash] ?? 'welcome', // enlaces directos a /#faq, /#contacto, /#perfil…
     loggedIn: false, user: '', lang: saved.lang || 'es',
     uid: '', email: '', authReady: !authEnabled, // sin Firebase configurado nadie va a responder: no hay nada que esperar
     numMovies: saved.numMovies || 5,
@@ -67,8 +104,9 @@ function initialState(): State {
     // Una plataforma guardada que ya no existe en la lista se descarta (también el antiguo "Cine")
     ownedPlatforms: Array.isArray(saved.ownedPlatforms) ? saved.ownedPlatforms.filter(p => p in platforms) : [],
     useful: saved.useful || null,
-    picked: {},
-    ...blankSurvey(),
+    picked,
+    ...quest,
+    ...start, // enlaces directos a /#faq, /#contacto, /#perfil… y la encuesta o los resultados donde estaban
     runs: [], runsStatus: 'idle', returnTo: null,
     toast: null, confirm: null,
   };
@@ -151,7 +189,7 @@ export function useStore() {
   const retryRuns = useCallback(() => { if (live.current.uid) loadRuns(live.current.uid); }, [loadRuns]);
 
   useEffect(() => {
-    try { localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(PERSISTED.map(k => [k, st[k]])))); } catch { /* sin storage: no se guarda */ }
+    try { localStorage.setItem(KEY, pick(st, PERSISTED)); sessionStorage.setItem(QUEST_KEY, pick(st, QUEST_PERSISTED)); } catch { /* sin storage: no se guarda */ }
   }, [st]);
 
   // Firebase avisa al iniciar o cerrar sesión, y al recargar si ya había una sesión abierta. Con sesión se traen sus encuestas
@@ -161,16 +199,39 @@ export function useStore() {
   }), [set, loadRuns]);
 
   useEffect(() => {
-    const onHash = () => { const s = routes[location.hash]; if (s) go(s); };
+    const onHash = () => {
+      const next = fromHash(location.hash, live.current);
+      const hash = toHash({ ...live.current, ...next });
+      // Si no se pudo mostrar lo que decía el hash (o es #home), se corrige sin sumar una entrada al historial
+      if (hash !== null && hash !== location.hash && !SECTION.test(location.hash)) history.replaceState(null, '', hash || location.pathname + location.search);
+      set({ returnTo: null, ...next });
+    };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
-  }, [go]);
+  }, [set]);
 
-  // El hash refleja la pantalla actual; si no, volver a pulsar un enlace del nav no dispararía hashchange
+  // Cada pantalla y cada paso de la encuesta es una entrada del historial: Atrás vuelve a lo anterior en vez de salir del sitio.
+  // El inicio de sesión se reemplaza al salir de él: con la sesión abierta no tiene sentido volver al formulario
+  const lastScreen = useRef<Screen | null>(null);
   useEffect(() => {
-    const hash = Object.keys(routes).find(h => h !== '#home' && routes[h] === st.screen) ?? ''; // la landing se queda en la raíz limpia
-    if (location.hash !== hash) history.replaceState(null, '', hash || location.pathname + location.search);
-  }, [st.screen]);
+    const leaving = lastScreen.current;
+    lastScreen.current = st.screen;
+    const hash = toHash(st);
+    if (hash === null || location.hash === hash || (hash === '' && SECTION.test(location.hash))) return;
+    const url = hash || location.pathname + location.search;
+    if (leaving === null || leaving === 'login') history.replaceState(null, '', url);
+    else history.pushState(null, '', url);
+  }, [st.screen, st.qi]);
+
+  // El idioma y el título del documento siguen a la app (lectores de pantalla, traductor del navegador, pestañas)
+  useEffect(() => {
+    const x = L[st.lang];
+    const titles: Partial<Record<Screen, string>> = {
+      login: x.loginTitle, quest: x.surveyTitle, results: x.resultsTitle, profile: x.myProfile, faq: x.faqTitle, contacto: x.navContact,
+    };
+    document.documentElement.lang = st.lang;
+    document.title = titles[st.screen] ? `${titles[st.screen]} · MiPeli` : `MiPeli · ${x.landing.kicker}`;
+  }, [st.screen, st.lang]);
 
   const t = L[st.lang];
   return { st, set, go, startSurvey, enterSurvey, redoSurvey, saveRun, openRun, deleteRun, renameRun, retryRuns, deleteAccount, flash, t, name: st.loggedIn && st.user ? st.user : t.guestName };

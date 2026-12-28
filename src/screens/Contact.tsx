@@ -5,10 +5,14 @@ import { contactInfo } from '../data';
 import { useApp } from '../store';
 
 export default function Contact() {
-  const { flash, t } = useApp();
+  const { t } = useApp();
   const [sug, setSug] = useState('');
-  // ponytail: la sugerencia no se envía a ningún lado todavía; conectar al backend cuando exista
-  const send = (e: FormEvent) => { e.preventDefault(); setSug(''); flash(t.thanksSug); };
+  // Abre el correo de quien escribe con la sugerencia ya puesta. El texto se queda en el campo por si no tiene app de correo
+  // ponytail: sin backend; un POST /suggestions evitaría depender de la app de correo
+  const send = (e: FormEvent) => {
+    e.preventDefault();
+    location.href = `mailto:${contactInfo.email}?subject=${encodeURIComponent(t.sugSubject)}&body=${encodeURIComponent(sug.trim())}`;
+  };
 
   return (
     <section className="mp-screen">

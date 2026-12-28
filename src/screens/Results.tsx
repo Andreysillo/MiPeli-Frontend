@@ -1,10 +1,9 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect } from 'react';
 import { ArrowsClockwise, BookmarkSimple, ClockCounterClockwise, ShareNetwork, ThumbsDown, ThumbsUp } from '@phosphor-icons/react';
 import Button from '../components/Button';
-import CountUp from '../components/CountUp';
 import PosterGallery from '../components/PosterGallery';
-import { Imdb, Reasons, WatchOn, countryName, dotted, genreName, runtime } from '../components/Movie';
-import { idOf, posterOf } from '../data';
+import { Imdb, Reasons, WatchOn, dotted, genreName, runtime } from '../components/Movie';
+import { idOf, posterAt } from '../data';
 import { loadSnapshot, readySnapshot, type Run } from '../history';
 import { recommend, type Rec } from '../recommend';
 import { useApp } from '../store';
@@ -12,20 +11,11 @@ import { readyCandidates } from '../survey';
 import { useRemote } from '../useRemote';
 
 // Extra en formato índice: compacto, sin animación de ficha, pero con lo necesario para decidir
-function Stat({ label, children }: Readonly<{ label: string; children: ReactNode }>) {
-  return (
-    <div data-reveal className="mp-card mp-stack" style={{ padding: 20, gap: 4, justifyContent: 'flex-end' }}>
-      <span className="mp-title tnum">{children}</span>
-      <span className="mp-label">{label}</span>
-    </div>
-  );
-}
-
 function IndexRow({ m }: Readonly<{ m: Rec }>) {
   const { st, t } = useApp();
   return (
     <li data-reveal className="mp-index-row">
-      <img className="mp-index-thumb" src={posterOf(m)} alt="" width={400} height={600} loading="lazy" />
+      <img className="mp-index-thumb" src={posterAt(m, 185)} alt="" width={400} height={600} loading="lazy" />
       <div className="mp-stack" style={{ gap: 6, minWidth: 0 }}>
         <h3 className="mp-index-title">{m.title}</h3>
         <p className="mp-label tnum">{dotted(m.year, runtime(m.runtime), m.genres.map(g => genreName(g, st.lang)).join(', '))}</p>
@@ -43,8 +33,6 @@ function IndexRow({ m }: Readonly<{ m: Rec }>) {
     </li>
   );
 }
-
-const mostCommon = (xs: string[]) => xs.reduce((best, x) => (xs.filter(y => y === x).length > xs.filter(y => y === best).length ? x : best), xs[0]);
 
 // Si pidió menos de 10, se añaden hasta 4 extras al final del feed
 const MAX_EXTRAS = 4;
@@ -124,17 +112,12 @@ function ResultsView({ recs, extras, saved }: Readonly<{ recs: Rec[]; extras: Re
   const moodList = new Intl.ListFormat(st.lang, { style: 'long', type: 'conjunction' }).format(st.moods.map(k => t.moodNames[k].name.toLowerCase()));
   const anchor = st.liked[0] ?? st.duelPicks[0];
   const lead = moodList ? t.because(moodList, anchor && st.picked[anchor]?.title) : '';
-  const topGenre = mostCommon(recs.flatMap(m => m.genres));
-  const outside = Math.round((100 * recs.filter(m => m.country !== 'US').length) / recs.length);
-  const cine = countryName(mostCommon(recs.flatMap(m => m.country ?? [])) ?? null, st.lang);
-  // La nota media solo cuenta las que tienen nota; si ninguna la tiene, no se muestra
-  const rated = recs.flatMap(m => m.imdb ?? []);
-  const avgImdb = rated.length ? rated.reduce((sum, n) => sum + n, 0) / rated.length : null;
-
+  // Se comparte la lista (títulos y año) y no solo el enlace: la dirección lleva a la portada, no a estos resultados
   const share = () => {
-    const url = location.href;
-    if (navigator.share) navigator.share({ title: 'MiPeli', text: recs.map(m => m.title).join(', '), url }).catch(() => {});
-    else if (navigator.clipboard) { navigator.clipboard.writeText(url).catch(() => {}); flash(t.linkCopied); }
+    const url = location.origin;
+    const text = `${recs.length === 1 ? t.tonightKick : t.yourMovies(recs.length)}:\n${recs.map(m => '• ' + dotted(m.title, m.year)).join('\n')}`;
+    if (navigator.share) navigator.share({ title: 'MiPeli', text, url }).catch(() => {});
+    else if (navigator.clipboard) navigator.clipboard.writeText(`${text}\n${url}`).then(() => flash(t.listCopied), () => flash(t.shareFallback + url));
     else flash(t.shareFallback + url);
   };
   const rate = (v: 'up' | 'down') => set({ useful: st.useful === v ? null : v });
@@ -143,48 +126,36 @@ function ResultsView({ recs, extras, saved }: Readonly<{ recs: Rec[]; extras: Re
     <section className="mp-screen">
       <div className="mp-content mp-page">
         <div className="mp-container mp-results-head">
-          <div className="mp-stack" style={{ gap: 10 }}>
-            <h1 data-reveal className="mp-title">{recs.length === 1 ? t.tonightKick : t.yourMovies(recs.length)}</h1>
-            {lead && <p data-reveal className="mp-lead">{lead}</p>}
-            {saved && (
-              <div data-reveal className="mp-stack" style={{ gap: 12, alignItems: 'flex-start' }}>
-                <p className="mp-label">{t.savedOn(new Intl.DateTimeFormat(st.lang, { dateStyle: 'long' }).format(saved.at))}</p>
-                <Button variant="secondary" size="sm" icon={<ArrowsClockwise size={18} aria-hidden />} onClick={() => set({ snapshot: false })}>{t.recalc}</Button>
+          <h1 data-reveal className="mp-title">{recs.length === 1 ? t.tonightKick : t.yourMovies(recs.length)}</h1>
+          {lead && <p data-reveal className="mp-lead">{lead}</p>}
+          {/* Una sola fila de controles, para que los pósters se vean sin bajar. Cuántas ver: cambiar el número no pide volver a
+              responder; una encuesta guardada muestra las que se recomendaron ese día */}
+          <div data-reveal className="mp-results-bar">
+            {saved ? (
+              <p className="mp-label">{t.savedOn(new Intl.DateTimeFormat(st.lang, { dateStyle: 'long' }).format(saved.at))}</p>
+            ) : (
+              <div className="mp-results-nums">
+                <span id="num-label" className="mp-label">{t.numMoviesLabel}</span>
+                <div className="mp-nums mp-nums-sm tnum" role="group" aria-labelledby="num-label">
+                  {NUMBERS.map(n => <button key={n} aria-pressed={st.numMovies === n} onClick={() => set({ numMovies: n })}>{n}</button>)}
+                </div>
               </div>
             )}
-            {st.uid ? (
-              <a data-reveal href="#perfil" className="mp-saved"><BookmarkSimple size={16} weight="fill" aria-hidden />{t.savedNote}</a>
-            ) : (
-              <p data-reveal className="mp-saved">{t.unsavedNote}<button className="mp-linkbtn" onClick={() => set({ returnTo: 'results', screen: 'login' })}>{t.saveCta}</button></p>
-            )}
+            <div className="mp-row">
+              {saved && <Button variant="secondary" size="sm" icon={<ArrowsClockwise size={18} aria-hidden />} onClick={() => set({ snapshot: false })}>{t.recalc}</Button>}
+              {st.uid ? (
+                <a href="#perfil" className="mp-saved"><BookmarkSimple size={16} weight="fill" aria-hidden />{t.savedNote}</a>
+              ) : (
+                <Button variant="secondary" size="sm" icon={<BookmarkSimple size={18} aria-hidden />} onClick={() => set({ returnTo: 'results', screen: 'login' })}>{t.saveResults}</Button>
+              )}
+              <Button variant="secondary" size="sm" icon={<ShareNetwork size={18} aria-hidden />} onClick={share}>{t.share}</Button>
+            </div>
           </div>
-          <div data-reveal><Button variant="ghost" size="sm" icon={<ShareNetwork size={18} aria-hidden />} onClick={share}>{t.share}</Button></div>
         </div>
-
-        {/* Cuántas ver: cambiar el número no pide volver a responder. Una encuesta guardada muestra las que se recomendaron */}
-        {!saved && <div data-reveal className="mp-container mp-stack" style={{ gap: 2, marginTop: 28 }}>
-          <span id="num-label" className="mp-kicker">{t.numMoviesLabel}</span>
-          <div className="mp-nums mp-nums-sm tnum" role="group" aria-labelledby="num-label">
-            {NUMBERS.map(n => <button key={n} aria-pressed={st.numMovies === n} onClick={() => set({ numMovies: n })}>{n}</button>)}
-          </div>
-        </div>}
 
         <PosterGallery key={titles.join('|')} movies={recs} />
 
-        <div className="mp-container mp-stack" style={{ gap: 72, marginTop: 88 }}>
-          <div className="mp-stack" style={{ gap: 16 }}>
-            <h2 data-reveal className="mp-title">{t.wrappedTitle}</h2>
-            <div className="mp-bento">
-              <div data-reveal className="mp-card mp-raised lead mp-stack" style={{ padding: 24, justifyContent: 'flex-end', minHeight: 180 }}>
-                <span className="mp-display">{genreName(topGenre, st.lang)}</span>
-                <span className="mp-label" style={{ color: 'var(--text-muted)' }}>{t.wGenre}</span>
-              </div>
-              <Stat label={t.wRareza}><CountUp value={outside} suffix="%" /></Stat>
-              <Stat label={t.wCine}>{cine}</Stat>
-              {avgImdb !== null && <Stat label={t.wNota}><CountUp value={avgImdb} decimals={1} /></Stat>}
-            </div>
-          </div>
-
+        <div className="mp-container mp-stack" style={{ gap: 72, marginTop: 72 }}>
           {extras.length > 0 && (
             <div className="mp-stack" style={{ gap: 16 }}>
               <div data-reveal className="mp-stack" style={{ gap: 6 }}>

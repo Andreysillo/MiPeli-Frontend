@@ -3,7 +3,7 @@
 // Los duelos, las sugerencias y la búsqueda de títulos vienen del backend (GET /survey/duels, /survey/suggestions y /search).
 import { Alien, Compass, Couch, Drop, Eye, Ghost, Heart, Smiley, type Icon } from '@phosphor-icons/react';
 import { api } from './api';
-import { fromSearch, type Movie, type Platform, type SearchResult } from './data';
+import { fromSearch, idOf, type Movie, type Platform, type SearchResult } from './data';
 import type { Lang } from './i18n';
 import type { Answers } from './recommend';
 
@@ -73,6 +73,8 @@ const duelsPath = (s: DuelAsk) => {
 export const duelsKey = (s: DuelAsk) => `${duelsPath(s)}#${s.duelSeed}`;
 export const loadDuels = (s: DuelAsk) => once<[Movie, Movie][]>(duelsKey(s), () => api(duelsPath(s)));
 export const readyDuels = (s: DuelAsk) => ready.get(duelsKey(s)) as [Movie, Movie][] | undefined;
+// Las elegidas en los duelos sin las de este par: para cambiar de opinión al volver a un duelo
+export const withoutPair = (picks: string[], pair: [Movie, Movie]) => picks.filter(id => !pair.some(m => idOf(m) === id));
 const suggestionsPath = (lang: Lang) => `/survey/suggestions?lang=${lang}`;
 export const loadSuggestions = (lang: Lang) => once<Movie[]>(suggestionsPath(lang));
 export const readySuggestions = (lang: Lang) => ready.get(suggestionsPath(lang)) as Movie[] | undefined;
