@@ -416,8 +416,8 @@ html:has(dialog[open]) { overflow: hidden; }
 }
 .mp-dlg::backdrop { background: transparent; }
 .mp-dlg-bg {
-  position: fixed; inset: 0; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-  background: radial-gradient(60% 55% at 28% 60%, color-mix(in oklab, var(--tint) 24%, transparent), transparent 70%), rgba(var(--paper), .94);
+  position: fixed; inset: 0;
+  background: radial-gradient(60% 55% at 28% 60%, color-mix(in oklab, var(--tint) 24%, transparent), transparent 70%), var(--bg); /* opaco: Firefox y Safari dejaban ver el texto de detrás */
 }
 .mp-dlg-close { position: fixed; top: max(16px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); z-index: 2; }
 .mp-dlg-inner { position: relative; z-index: 1; width: 100%; max-width: 1180px; min-height: 100%; margin: 0 auto; padding: 84px 24px 64px; }
