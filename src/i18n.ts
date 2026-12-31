@@ -90,7 +90,7 @@ const es = {
     platformsLabel: 'Dónde verlas', platformsTitle: 'Solo lo que puedes ver hoy',
     platformsText: 'Marcas las plataformas que tienes en Costa Rica y te recomendamos solo de ahí.',
     ctaTitle: ['¿Listo para', 'elegir?'], ctaText: 'Entra con Google, con tu correo o como invitado. Con una cuenta, tus encuestas y resultados se guardan.', cta: '¡Entrémosle!',
-    navLabel: 'Secciones', navStart: '¿Le entras a la recomendación?', navResume: '¡Continúa tu encuesta!', menu: 'Menú', menuClose: 'Cerrar',
+    navLabel: 'Secciones', navStart: '¿Le entras a la recomendación?', navResume: '¡Continúa tu encuesta!', navResults: 'Ver mis resultados', menu: 'Menú', menuClose: 'Cerrar',
   },
 
   stepNames: { mood: 'Ánimo', context: 'Contexto', duel: 'Duelos', favorites: 'Favoritas', platforms: 'Plataformas' },
@@ -274,7 +274,7 @@ const en: Strings = {
     platformsLabel: 'Where to watch', platformsTitle: 'Only what you can watch today',
     platformsText: 'Mark the platforms you have in Costa Rica and we only recommend from those.',
     ctaTitle: ['Ready to', 'choose?'], ctaText: 'Sign in with Google, with your email or as a guest. With an account, your surveys and results are saved.', cta: 'Let’s go!',
-    navLabel: 'Sections', navStart: 'Up for a recommendation?', navResume: 'Continue your survey!', menu: 'Menu', menuClose: 'Close',
+    navLabel: 'Sections', navStart: 'Up for a recommendation?', navResume: 'Continue your survey!', navResults: 'See my results', menu: 'Menu', menuClose: 'Close',
   },
 
   stepNames: { mood: 'Mood', context: 'Context', duel: 'Duels', favorites: 'Favorites', platforms: 'Platforms' },
