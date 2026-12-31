@@ -100,7 +100,7 @@ export default function Loading() {
 
   return (
     <section className={`mp-screen mp-loading${phase === 'exit' ? ' exit' : ''}`}>
-      <div className="mp-aura" aria-hidden>{deck.slice(0, 3).map(m => <span key={m.id} style={{ background: tintOf(m) }} />)}</div>
+      <div className="mp-aura" aria-hidden>{deck.slice(0, 3).map(m => <span key={m.id} style={{ color: tintOf(m) }} />)}</div>
       <div className="mp-content mp-loading-inner">
         <div className={`mp-deck${shuffling ? '' : ' fanned'}`} aria-hidden>
           {SLOTS.map((k, i) => (

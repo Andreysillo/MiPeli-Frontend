@@ -127,7 +127,7 @@ button { font: inherit; color: inherit; }
 .btn svg { flex: none; }
 .btn-primary { background: var(--accent); color: var(--on-accent); }
 .btn-primary:hover:not(:disabled) { background: var(--accent-hover); box-shadow: 0 10px 28px -12px rgba(229, 9, 20, .7); color: var(--on-accent); }
-.btn-secondary { background: var(--control); border-color: var(--border-strong); color: var(--text); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.btn-secondary { background: var(--control); border-color: var(--border-strong); color: var(--text); }
 .btn-secondary:hover:not(:disabled) { background: rgba(var(--ink), .14); color: var(--text); }
 .btn-secondary[aria-pressed='true'] { background: var(--text); border-color: var(--text); color: var(--on-light); }
 /* Botón de Google: los temas oscuro y claro de las guías de marca de Sign in with Google */
@@ -143,7 +143,6 @@ button { font: inherit; color: inherit; }
 /* ---------- Superficies y opciones ---------- */
 .mp-card {
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-surface);
-  backdrop-filter: blur(16px) saturate(1.2); -webkit-backdrop-filter: blur(16px) saturate(1.2);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06);
 }
 .mp-icon-tile { width: 44px; height: 44px; flex: none; border-radius: 12px; display: grid; place-items: center; background: rgba(var(--ink), .08); color: var(--text); }
@@ -189,7 +188,6 @@ button { font: inherit; color: inherit; }
 .mp-lang {
   display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px;
   border-radius: 999px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); touch-action: manipulation;
-  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
   font-size: .8125rem; font-weight: 600; letter-spacing: .02em; text-decoration: none; cursor: pointer; transition: background-color .2s ease;
 }
 .mp-lang:hover { background: rgba(var(--ink), .12); }
@@ -307,7 +305,7 @@ html:has(.lp) { scroll-padding-top: calc(var(--header-h) + 8px); }
 @media (max-width: 520px) { .mp-duel-skip { gap: 8px; } .mp-duel-skip .btn { flex: 1 0 auto; padding-inline: 10px; } .mp-duel-skip svg { display: none; } }
 .mp-duel { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; max-width: 620px; margin: 0 auto; }
 .mp-poster-btn { padding: 0; border: 1px solid var(--border); border-radius: var(--radius-poster); overflow: hidden; cursor: pointer; background: var(--hole); transition: transform .25s var(--ease-out), border-color .2s ease, box-shadow .25s ease; }
-.mp-poster-btn:hover { transform: translateY(-4px); border-color: var(--text); box-shadow: 0 24px 50px -20px rgba(0, 0, 0, calc(.8 * var(--shade))); }
+@media (hover: hover) { .mp-poster-btn:hover { transform: translateY(-4px); border-color: var(--text); box-shadow: 0 24px 50px -20px rgba(0, 0, 0, calc(.8 * var(--shade))); } }
 .mp-duel img { animation: mp-fade .45s ease backwards; }
 .mp-poster-btn img { width: 100%; height: auto; aspect-ratio: 2 / 3; object-fit: cover; }
 /* Hueco de un póster que todavía no llega del backend */
@@ -454,7 +452,7 @@ html:has(dialog[open]) { overflow: hidden; }
 .mp-platform {
   display: inline-flex; align-items: center; gap: 10px; height: 44px; padding: 0 16px 0 6px; border-radius: 14px;
   background: var(--control); border: 1px solid var(--border); color: var(--text); font-weight: 600; font-size: .875rem;
-  text-decoration: none; white-space: nowrap; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  text-decoration: none; white-space: nowrap;
   transition: transform .15s var(--ease-out), background-color .2s ease, border-color .2s ease;
 }
 .mp-platform:hover { background: rgba(var(--ink), .12); border-color: var(--border-strong); transform: translateY(-1px); }
@@ -490,12 +488,14 @@ html:has(dialog[open]) { overflow: hidden; }
 /* ---------- Carga de recomendaciones ---------- */
 .mp-loading { display: grid; place-items: center; text-align: center; min-height: 100dvh; }
 .mp-aura { position: absolute; inset: 0; overflow: hidden; z-index: 0; transition: opacity .45s ease; }
-.mp-aura span { position: absolute; width: 55vmax; height: 55vmax; border-radius: 50%; filter: blur(90px); opacity: .22; animation: mp-drift 9s ease-in-out infinite alternate; }
+/* Las manchas son degradados, no círculos con filter: blur: desenfocar algo tan grande en cada cuadro dejaba a Safari en el teléfono sin dibujar */
+.mp-aura span { position: absolute; width: 77vmax; height: 77vmax; margin: -11vmax; background: radial-gradient(closest-side, currentColor 20%, color-mix(in srgb, currentColor 50%, transparent) 65%, transparent); opacity: .22; animation: mp-drift 9s ease-in-out infinite alternate; }
 .mp-aura span:nth-child(1) { left: -15vmax; top: -20vmax; }
 .mp-aura span:nth-child(2) { right: -20vmax; top: 10vmax; animation-delay: -3s; animation-duration: 11s; }
 .mp-aura span:nth-child(3) { left: 20vmax; bottom: -30vmax; animation-delay: -6s; opacity: .15; }
 .mp-loading-inner { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 24px; transition: opacity .4s ease-in, transform .4s ease-in, filter .4s ease-in; }
 .mp-loading.exit .mp-loading-inner { opacity: 0; transform: scale(1.06); filter: blur(12px); }
+@media (hover: none) { .mp-aura span { animation: none; } .mp-loading.exit .mp-loading-inner { filter: none; } }
 .mp-loading.exit .mp-aura { opacity: 0; }
 .mp-deck { --card-w: clamp(118px, 28vw, 150px); --fan-step: clamp(46px, 11vw, 74px); position: relative; width: var(--card-w); aspect-ratio: 2 / 3; margin-bottom: 44px; }
 .mp-deck-card {
@@ -532,10 +532,12 @@ html:has(dialog[open]) { overflow: hidden; }
 /* Fondo: líneas de columna casi invisibles, dos manchas grises que derivan y un resplandor que persigue al cursor */
 .mp-ambient { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
 .mp-ambient::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, rgba(var(--ink), .045) 0 1px, transparent 1px 25%); -webkit-mask-image: linear-gradient(to bottom, #000, transparent 85%); mask-image: linear-gradient(to bottom, #000, transparent 85%); }
-.mp-blob { position: absolute; width: 60vmax; height: 60vmax; border-radius: 50%; background: rgba(var(--ink), .055); filter: blur(110px); animation: mp-drift 14s ease-in-out infinite alternate; }
-[data-theme='light'] .mp-blob { background: rgba(var(--ink), .03); }
+.mp-blob { --a: .055; position: absolute; width: 84vmax; height: 84vmax; margin: -12vmax; background: radial-gradient(closest-side, rgba(var(--ink), var(--a)) 20%, rgba(var(--ink), calc(var(--a) / 2)) 65%, transparent); animation: mp-drift 14s ease-in-out infinite alternate; }
+[data-theme='light'] .mp-blob { --a: .03; }
 .mp-blob.a { left: -20vmax; top: -30vmax; }
 .mp-blob.b { right: -25vmax; bottom: -35vmax; animation-delay: -6s; animation-duration: 18s; }
+/* En el teléfono no derivan: casi no se nota, y el desenfoque del header se recalcularía en cada cuadro */
+@media (hover: none) { .mp-blob { animation: none; } }
 .mp-glow { position: absolute; left: 0; top: 0; width: 620px; height: 620px; margin: -310px 0 0 -310px; border-radius: 50%; background: radial-gradient(circle, rgba(var(--ink), .085), transparent 65%); will-change: transform; }
 
 /* Paso 1: tarjetas de ánimo al estilo de nk.studio/impact. Nombre grande arriba, índice "/ 01", descripción abajo.

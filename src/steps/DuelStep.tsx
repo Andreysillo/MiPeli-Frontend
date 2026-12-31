@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react';
 import { Question, Scales } from '@phosphor-icons/react';
-import gsap from 'gsap';
 import Button from '../components/Button';
 import { idOf, posterOf, preload, type Movie } from '../data';
 import { duelsKey, loadDuels, readyDuels, withoutPair } from '../survey';
@@ -44,6 +43,8 @@ export default function DuelStep({ onDone }: Readonly<{ onDone: () => void }>) {
   return <Duels duels={duels} onDone={onDone} />;
 }
 
+const PICK_MS = 550;
+
 function Duels({ duels, onDone }: Readonly<{ duels: [Movie, Movie][]; onDone: () => void }>) {
   const { st, set, t } = useApp();
   const ref = useRef<HTMLDivElement>(null);
@@ -60,19 +61,29 @@ function Duels({ duels, onDone }: Readonly<{ duels: [Movie, Movie][]; onDone: ()
     else { set({ duelPicks, picked }); onDone(); }
   };
 
-  // El siguiente duelo entra cuando ya tiene sus pósters (casi siempre: se descargan mientras se elige)
-  const leave = (winners: Movie[]) => preload((duels[st.duelIdx + 1] ?? []).map(posterOf), 1500).then(() => { if (ref.current) advance(winners); });
-
   const choose = (winners: Movie[]) => {
     if (busy.current) return;
     busy.current = true;
-    if (winners.length === 0 || matchMedia('(prefers-reduced-motion: reduce)').matches) { leave(winners); return; }
-    // Feedback de la elección: las elegidas crecen, la otra se apaga, y salen
-    const cards = ref.current!.querySelectorAll('.mp-poster-btn');
-    const won = (i: number) => winners.includes(pair[i]);
-    gsap.timeline({ onComplete: () => { leave(winners); } })
-      .to(cards, { scale: i => (won(i) ? 1.05 : 0.95), autoAlpha: i => (won(i) ? 1 : 0.25), duration: 0.2, ease: 'power2.out' })
-      .to(cards, { autoAlpha: 0, y: -16, duration: 0.2, ease: 'power2.in' }, '+=0.15');
+    const animated = winners.length > 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // Feedback de la elección: las elegidas crecen, la otra se apaga, y salen. La anima el navegador y se avanza con un reloj, no al
+    // terminar la animación: en el iPhone, si Safari deja de dibujar un momento, la encuesta no se queda esperando
+    if (animated) {
+      ref.current!.querySelectorAll('.mp-poster-btn').forEach((card, i) => {
+        const won = winners.includes(pair[i]);
+        const picked = { transform: `scale(${won ? 1.05 : 0.95})`, opacity: won ? 1 : 0.25 };
+        card.animate([
+          { transform: 'none', opacity: 1, easing: 'ease-out' },
+          { ...picked, offset: 0.36 },
+          { ...picked, offset: 0.64, easing: 'ease-in' },
+          { transform: `translateY(-16px) ${picked.transform}`, opacity: 0 },
+        ], { duration: PICK_MS, fill: 'forwards' });
+      });
+    }
+    // El siguiente duelo entra cuando ya tiene sus pósters (casi siempre: se descargan mientras se elige)
+    Promise.all([
+      preload((duels[st.duelIdx + 1] ?? []).map(posterOf), 1500),
+      new Promise(done => { setTimeout(done, animated ? PICK_MS : 0); }),
+    ]).then(() => { if (ref.current) advance(winners); });
   };
 
   return (
