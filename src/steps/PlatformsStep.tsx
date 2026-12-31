@@ -1,33 +1,24 @@
-import { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { Check, Shuffle } from '@phosphor-icons/react';
-import gsap from 'gsap';
-import { platforms, type Platform } from '../data';
+import { platforms, type Platform, type PlatformInfo } from '../data';
 import { useApp } from '../store';
 import StepHeader from './StepHeader';
 
 const allPlatforms = Object.keys(platforms) as Platform[];
 
-// Paso 1: dónde ve películas. Lista tipográfica al estilo de fontsinmovies.com: al pasar el mouse por una plataforma, su imagen sigue al cursor.
+// Los logos apaisados se muestran enteros sobre su color; los demás llenan el cuadrado
+const RowLogo = ({ logo, bg }: Readonly<PlatformInfo>) => (
+  <span className="mp-prow-logo" style={{ background: bg }}>
+    <img src={logo} alt="" width={56} height={56} style={{ objectFit: bg ? 'contain' : 'cover' }} draggable={false} />
+  </span>
+);
+
+// Paso 1: dónde ve películas. Lista tipográfica al estilo de fontsinmovies.com: el número de cada fila se abre
+// y deja ver el logo en su mismo sitio (al pasar el mouse, con el teclado o al elegirla; el movimiento está en global.css).
 // "Recomiéndame donde sea" es la lista vacía: sin filtro de plataforma. Se guarda en el navegador y la próxima vez llega ya marcada.
 export default function PlatformsStep() {
   const { st, set, t, name } = useApp();
-  const [peek, setPeek] = useState<{ p: Platform; on: boolean }>({ p: allPlatforms[0], on: false });
-  const card = useRef<HTMLDivElement>(null);
   const anywhere = st.ownedPlatforms.length === 0;
   const toggle = (p: Platform) => set({ ownedPlatforms: st.ownedPlatforms.includes(p) ? st.ownedPlatforms.filter(x => x !== p) : [...st.ownedPlatforms, p] });
-
-  // La imagen se mueve con el cursor, con un poco de retraso (sin retraso si se pidió reducir el movimiento)
-  useEffect(() => {
-    const el = card.current!;
-    const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 0.45;
-    const x = gsap.quickTo(el, 'x', { duration, ease: 'power3' });
-    const y = gsap.quickTo(el, 'y', { duration, ease: 'power3' });
-    // Del lado derecho de la pantalla la imagen se abre hacia la izquierda, para no salirse
-    const move = (e: PointerEvent) => { x(e.clientX); y(e.clientY); el.dataset.side = e.clientX > innerWidth / 2 ? 'left' : 'right'; };
-    document.addEventListener('pointermove', move);
-    return () => { document.removeEventListener('pointermove', move); gsap.killTweensOf(el); };
-  }, []);
 
   return (
     <>
@@ -43,25 +34,18 @@ export default function PlatformsStep() {
         <ul data-reveal className="mp-plist" aria-label={t.platformsQ}>
           {allPlatforms.map((p, i) => (
             <li key={p}>
-              <button className="mp-prow" aria-pressed={st.ownedPlatforms.includes(p)} onClick={() => toggle(p)}
-                onPointerEnter={() => setPeek({ p, on: true })} onPointerLeave={() => setPeek(s => ({ ...s, on: false }))}>
-                <span className="mp-prow-idx" aria-hidden>{String(i + 1).padStart(2, '0')}</span>
+              <button className="mp-prow" aria-pressed={st.ownedPlatforms.includes(p)} onClick={() => toggle(p)}>
+                <span className="mp-prow-idx tnum" aria-hidden>
+                  <span>{Math.floor((i + 1) / 10)}</span><span>{(i + 1) % 10}</span>
+                  <RowLogo {...platforms[p]} />
+                </span>
                 <span className="mp-prow-name" translate="no">{p}</span>
-                <img className="mp-prow-thumb" src={platforms[p].logo} alt="" width={44} height={44} loading="lazy" draggable={false} />
                 <span className="mp-check"><Check size={14} weight="bold" aria-hidden /></span>
               </button>
             </li>
           ))}
         </ul>
       </div>
-      {createPortal(
-        <div ref={card} className="mp-peek" aria-hidden>
-          <div className="mp-peek-card" data-on={peek.on}>
-            {allPlatforms.map(p => <img key={p} src={platforms[p].logo} alt="" data-on={peek.p === p} draggable={false} />)}
-          </div>
-        </div>,
-        document.body,
-      )}
     </>
   );
 }

@@ -34,17 +34,18 @@ export const fromSearch = (r: SearchResult): Movie => ({
 
 // Plataformas disponibles en Costa Rica, con su logo (src/assets/platforms) y la página de inicio a la que lleva cada botón.
 // Qué película está en cuál lo dirá el backend (TMDB watch/providers, region=CR).
-export type PlatformInfo = { url: string; logo: string };
+// `bg`: fondo de los logos apaisados que no caben recortados en un cuadrado (paso 1 de la encuesta).
+export type PlatformInfo = { url: string; logo: string; bg?: string };
 export const platforms = {
   'Netflix': { url: 'https://www.netflix.com/', logo: netflix },
   'Prime Video': { url: 'https://www.primevideo.com/', logo: primeVideo },
   'Disney+': { url: 'https://www.disneyplus.com/', logo: disney },
-  'HBO Max': { url: 'https://www.hbomax.com/', logo: max },
-  'Apple TV': { url: 'https://tv.apple.com/', logo: appleTv },
+  'HBO Max': { url: 'https://www.hbomax.com/', logo: max, bg: '#0127e0' },
+  'Apple TV': { url: 'https://tv.apple.com/', logo: appleTv, bg: '#000' },
   'Paramount+': { url: 'https://www.paramountplus.com/', logo: paramount },
   'Mubi': { url: 'https://mubi.com/', logo: mubi },
   'Crunchyroll': { url: 'https://www.crunchyroll.com/', logo: crunchyroll },
-  'ViX': { url: 'https://vix.com/', logo: vix },
+  'ViX': { url: 'https://vix.com/', logo: vix, bg: 'linear-gradient(#ef7172 50%, #ef6b44 50%)' },
   'Claro video': { url: 'https://www.clarovideo.com/', logo: claroVideo },
   'Pluto TV': { url: 'https://pluto.tv/', logo: pluto },
 } satisfies Record<string, PlatformInfo>;
