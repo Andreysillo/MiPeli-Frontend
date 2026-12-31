@@ -6,6 +6,9 @@ import { fromSearch, idOf, type Movie, type Platform, type SearchResult } from '
 import { recommend, type Answers, type Rec } from './recommend';
 import { loadCandidates, loadDuels, type Company, type Mood } from './survey';
 
+// loadDuels también descarga pósters (data.tsx), y en Node no hay imágenes
+Object.assign(globalThis, { Image: class { decode = () => Promise.resolve(); } });
+
 type Profile = {
   name: string; moods: Mood[]; company: Company; favorites: [string, number][];
   ownedPlatforms?: Platform[]; maxRuntime?: number; avoid?: string[];

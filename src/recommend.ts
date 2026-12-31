@@ -33,6 +33,11 @@ function affinity(m: Movie, a: Movie) {
   return s;
 }
 
+// Lo que pesa la ganadora de un duelo (una favorita pesa 1). Son cuatro duelos; con "Legalmente, ambas" salen más elegidas y se
+// reparten ese mismo peso, para que hasta ocho películas de duelos no tapen a las favoritas
+const DUEL_WEIGHT = 0.4;
+const DUELS = 4;
+
 // Sin nota de IMDb, una película cuenta como una del montón (ni la premia ni la hunde)
 const NO_RATING = 6.5;
 // Las de antes de 1970 bajan salvo que sean clásicos (Psicosis, Vértigo) o que alguna favorita sea de esa época
@@ -119,7 +124,8 @@ function withDirectors(recs: Rec[], favorites: Movie[], fitsMood: (m: Movie) => 
 export function recommend(a: Answers, movies: Movie[]): Rec[] {
   // Las favoritas pesan más que las ganadoras de los duelos (que son contra otra al azar y dicen menos del gusto);
   // "más como esta" (boosted) suma sin sacar la película de la lista
-  const anchors = [...a.liked.map(id => ({ id, w: 1 })), ...a.boosted.map(id => ({ id, w: 0.8 })), ...a.duelPicks.map(id => ({ id, w: 0.4 }))]
+  const duelWeight = DUEL_WEIGHT * Math.min(1, DUELS / a.duelPicks.length);
+  const anchors = [...a.liked.map(id => ({ id, w: 1 })), ...a.boosted.map(id => ({ id, w: 0.8 })), ...a.duelPicks.map(id => ({ id, w: duelWeight }))]
     .flatMap(({ id, w }) => { const m = movies.find(x => idOf(x) === id); return m ? [{ m, w }] : []; });
   const known = new Set([...a.liked, ...a.duelPicks, ...a.seen, ...a.disliked]); // ya elegidas, vistas o descartadas: no se repiten
   // Quien elige El señor de los anillos en un duelo probablemente ya vio la saga: no se recomienda nada de ella

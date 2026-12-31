@@ -98,6 +98,13 @@ const afterDuel = recommend({ ...base, duelPicks: ['70'] }, [fellowship, kingRet
 ok(!afterDuel.includes(71) && afterDuel.includes(7), 'no se recomienda la saga de una ganadora de los duelos');
 ok(recommend(base, [kingReturn, weak]).some(m => m.id === 71), 'sin ese duelo, sí');
 
+// "Legalmente, ambas" en los cuatro duelos: ocho comedias no pesan más que dos favoritas románticas
+const like = (id: number, genres: string[]): Movie => ({ ...byId(SEVEN), id, title: `L${id}`, director: `L${id}`, genres });
+const loved = [80, 81].map(id => like(id, ['Drama', 'Romance']));
+const duelled = [82, 83, 84, 85, 86, 87, 88, 89].map(id => like(id, ['Comedia']));
+const both = recommend({ ...base, moods: [], liked: loved.map(idOf), duelPicks: duelled.map(idOf) }, [...loved, ...duelled, like(90, ['Comedia']), like(91, ['Drama', 'Romance'])]);
+ok(both[0].id === 91, 'elegir las dos en los duelos no tapa a las favoritas');
+
 // Antes de 1970 baja si no es un clásico, salvo que alguna favorita sea de esa época
 const old = (id: number, year: number, imdb: number): Movie => ({ ...byId(SEVEN), id, title: `O${id}`, director: `O${id}`, year, imdb });
 const oldIds = recommend(base, [old(80, 1940, 8), old(81, 2004, 7.6), old(82, 1960, 8.5)]).map(m => m.id);
