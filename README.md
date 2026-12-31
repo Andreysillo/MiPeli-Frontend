@@ -50,7 +50,7 @@ FAQ and Contact are separate screens (`#faq`, `#contacto`). All text lives in `s
 | Framework | React 19, TypeScript |
 | Bundling | esbuild (`build.mjs`), no Vite |
 | Animation | GSAP + ScrollTrigger |
-| Icons and type | Phosphor, Geist, Bodoni Moda, Lexend Giga for the sample title (`@fontsource-variable`) |
+| Icons and type | Phosphor, Geist, Lexend Giga for the sample title (`@fontsource-variable`) |
 | Authentication | Firebase Authentication (Google, email and password) |
 | Data | [MiPeli-Backend](https://github.com/Andreysillo/MiPeli-Backend): TMDB, OMDb, JustWatch (through TMDB) |
 
