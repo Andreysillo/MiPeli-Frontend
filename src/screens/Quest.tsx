@@ -8,7 +8,8 @@ import DuelStep from '../steps/DuelStep';
 import FavoritesStep from '../steps/FavoritesStep';
 import MoodStep from '../steps/MoodStep';
 import PlatformsStep from '../steps/PlatformsStep';
-import { buildSteps, loadDuels, loadSuggestions, readyDuels, withoutPair, type Step } from '../survey';
+import { deckPosters, preload } from '../data';
+import { buildSteps, duelsKey, loadDuels, loadSuggestions, readyDuels, withoutPair, type Step } from '../survey';
 import { useApp } from '../store';
 
 const stepClass = (i: number, current: number) => {
@@ -47,9 +48,17 @@ export default function Quest() {
   const qi = Math.min(st.qi, steps.length - 1);
   const kind = steps[qi];
   const isLast = qi >= steps.length - 1;
-  // Pide las sugerencias al abrir la encuesta (y despierta a la API), y los duelos al terminar el contexto, que es cuando ya se
-  // sabe el ánimo y la compañía. Si fallan, cada paso lo vuelve a intentar y ofrece reintentar
+  // Pide las sugerencias al abrir la encuesta (y despierta a la API). Los duelos dependen del ánimo y del contexto: se piden ya en ese paso,
+  // cuando se deja de tocar las opciones, para que al pasar estén con sus pósters. Si fallan, cada paso lo vuelve a intentar y ofrece reintentar
   useEffect(() => { loadSuggestions(st.lang).catch(() => {}); }, [st.lang]);
+  const duels = duelsKey(st);
+  useEffect(() => {
+    if (kind !== 'context') return;
+    const id = setTimeout(() => { loadDuels(st).catch(() => {}); }, 500);
+    return () => clearTimeout(id);
+  }, [kind, duels]);
+  // Desde los duelos, los pósters con los que se baraja el mazo mientras se busca
+  useEffect(() => { if (kind === 'duel' || isLast) preload(deckPosters, 0); }, [kind, isLast]);
   const next = () => {
     if (kind === 'context') loadDuels(st).catch(() => {});
     set(isLast ? { screen: 'loading', questActive: false } : { qi: qi + 1 });

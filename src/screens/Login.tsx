@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowLeft, ArrowRight, EnvelopeSimple, Eye, EyeSlash, UserCircle, WarningCircle } from '@phosphor-icons/react';
 import Button from '../components/Button';
+import Field from '../components/Field';
 import GoogleG from '../components/GoogleG';
 import PosterWall from '../components/PosterWall';
 import { firstName, registerWithEmail, resetPassword, signInWithEmail } from '../auth';
+import { useFieldErrors } from '../useFieldErrors';
 import { useGoogleSignIn } from '../useGoogleSignIn';
 import { useApp } from '../store';
 import type { Strings } from '../i18n';
@@ -12,6 +14,10 @@ type Mode = 'login' | 'register' | 'reset';
 
 // Los códigos de error de Firebase se traducen a un texto que dice qué hacer; los desconocidos caen en el mensaje genérico
 const errorText = (t: Strings, e: { code?: string }) => t.authErrors[e.code as keyof Strings['authErrors']] ?? t.loginError;
+// Los que son culpa de un campo se muestran en él (el primero lleva el texto); los demás, en el recuadro de abajo
+const errorFields: Record<string, string[]> = {
+  'auth/invalid-email': ['email'], 'auth/email-already-in-use': ['email'], 'auth/weak-password': ['password'], 'auth/invalid-credential': ['password', 'email'],
+};
 
 // Inicio de sesión y registro con correo y contraseña (Firebase Authentication)
 export default function Login() {
@@ -23,41 +29,58 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [show, setShow] = useState(false);
   const [error, setError] = useState('');
+  const fields = useFieldErrors();
   const [working, setWorking] = useState(false);
   const [sent, setSent] = useState(false);
   const emailRef = useRef<HTMLInputElement>(null);
   const register = mode === 'register';
   const reset = mode === 'reset';
 
-  const switchMode = (next: Mode) => { setMode(next); setError(''); setSent(false); };
+  const switchMode = (next: Mode) => { setMode(next); setError(''); fields.reset(); setSent(false); };
+  const failed = (form: HTMLFormElement, err: { code?: string }) => {
+    const names = errorFields[err.code ?? ''];
+    if (names) fields.fail(form, Object.fromEntries(names.map((n, i) => [n, i === 0 ? errorText(t, err) : ''])));
+    else setError(errorText(t, err));
+    if (!err.code) console.error(err);
+  };
 
   // Al abrir "¿Olvidaste tu contraseña?" el foco va directo al correo
   useEffect(() => { if (reset) emailRef.current?.focus(); }, [reset]);
 
-  const submit = (e: FormEvent) => {
+  const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const form = e.currentTarget;
     setError('');
+    if (!fields.check(form)) return;
     setWorking(true);
     const done = register
       ? registerWithEmail(name.trim(), email.trim(), password).then(firstName)
       : signInWithEmail(email.trim(), password).then(cred => firstName(cred.user));
     done
       .then(user => { set({ loggedIn: true, user }); enterSurvey(); })
-      .catch((err: { code?: string }) => { setError(errorText(t, err)); if (!err.code) console.error(err); })
+      .catch((err: { code?: string }) => failed(form, err))
       .finally(() => setWorking(false));
   };
 
   // Firebase no revela si el correo existe: el aviso es el mismo en ambos casos
-  const sendReset = (e: FormEvent) => {
+  const sendReset = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const form = e.currentTarget;
     setError('');
+    if (!fields.check(form)) return;
     setWorking(true);
     resetPassword(email.trim(), st.lang)
       .then(() => setSent(true))
-      .catch((err: { code?: string }) => setError(errorText(t, err)))
+      .catch((err: { code?: string }) => failed(form, err))
       .finally(() => setWorking(false));
   };
 
+  const emailField = (
+    <Field id="auth-email" label={t.emailLabel} error={fields.errors.email}>
+      <input {...fields.aria('auth-email', 'email')} ref={emailRef} type="email" className="mp-input" value={email} onChange={e => { setEmail(e.target.value); fields.clear('email'); }}
+        autoComplete="email" spellCheck={false} required />
+    </Field>
+  );
   const errorBox = error && <p role="alert" className="mp-error"><WarningCircle size={18} weight="fill" aria-hidden />{error}</p>;
   const backBtn = (onClick: () => void) => (
     <div data-reveal><Button variant="ghost" size="sm" icon={<ArrowLeft size={18} aria-hidden />} onClick={onClick} style={{ marginLeft: -14 }}>{t.back}</Button></div>
@@ -81,11 +104,8 @@ export default function Login() {
             ) : (
               <>
                 <p className="mp-lead">{t.resetLead}</p>
-                <form className="mp-card mp-auth-form" onSubmit={sendReset}>
-                  <div className="mp-fieldcol">
-                    <label htmlFor="auth-email" className="mp-label">{t.emailLabel}</label>
-                    <input id="auth-email" ref={emailRef} name="email" type="email" className="mp-input" value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" spellCheck={false} required />
-                  </div>
+                <form className="mp-card mp-auth-form" onSubmit={sendReset} noValidate>
+                  {emailField}
                   {errorBox}
                   <Button type="submit" block disabled={working} aria-busy={working}>{t.resetSubmit}<ArrowRight size={18} weight="bold" aria-hidden /></Button>
                   <p className="mp-label">{t.resetSpam}</p>
@@ -122,28 +142,22 @@ export default function Login() {
             <button type="button" aria-pressed={register} onClick={() => switchMode('register')}>{t.tabRegister}</button>
           </div>
 
-          <form data-reveal className="mp-card mp-auth-form" onSubmit={submit}>
+          <form data-reveal className="mp-card mp-auth-form" onSubmit={submit} noValidate>
             {register && (
-              <div className="mp-fieldcol">
-                <label htmlFor="auth-name" className="mp-label">{t.nameLabel}</label>
-                <input id="auth-name" name="name" className="mp-input" value={name} onChange={e => setName(e.target.value)} autoComplete="name" required />
-              </div>
+              <Field id="auth-name" label={t.nameLabel} error={fields.errors.name}>
+                <input {...fields.aria('auth-name', 'name')} className="mp-input" value={name} onChange={e => { setName(e.target.value); fields.clear('name'); }} autoComplete="name" required />
+              </Field>
             )}
-            <div className="mp-fieldcol">
-              <label htmlFor="auth-email" className="mp-label">{t.emailLabel}</label>
-              <input id="auth-email" ref={emailRef} name="email" type="email" className="mp-input" value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" spellCheck={false} required />
-            </div>
-            <div className="mp-fieldcol">
-              <label htmlFor="auth-password" className="mp-label">{t.passwordLabel}</label>
+            {emailField}
+            <Field id="auth-password" label={t.passwordLabel} error={fields.errors.password} hint={register ? t.passwordHint : undefined}>
               <div className="mp-pass">
-                <input id="auth-password" name="password" type={show ? 'text' : 'password'} className="mp-input" value={password} onChange={e => setPassword(e.target.value)}
-                  autoComplete={register ? 'new-password' : 'current-password'} minLength={register ? 6 : undefined} aria-describedby={register ? 'auth-hint' : undefined} required />
+                <input {...fields.aria('auth-password', 'password')} type={show ? 'text' : 'password'} className="mp-input" value={password} onChange={e => { setPassword(e.target.value); fields.clear('password'); }}
+                  autoComplete={register ? 'new-password' : 'current-password'} minLength={register ? 6 : undefined} required />
                 <button type="button" className="mp-eye" onClick={() => setShow(!show)} aria-pressed={show} aria-label={show ? t.hidePassword : t.showPassword}>
                   {show ? <EyeSlash size={20} aria-hidden /> : <Eye size={20} aria-hidden />}
                 </button>
               </div>
-              {register && <span id="auth-hint" className="mp-label">{t.passwordHint}</span>}
-            </div>
+            </Field>
 
             {errorBox}
 

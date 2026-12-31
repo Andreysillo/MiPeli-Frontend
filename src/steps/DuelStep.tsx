@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Question } from '@phosphor-icons/react';
 import gsap from 'gsap';
 import Button from '../components/Button';
-import { idOf, posterOf, type Movie } from '../data';
+import { idOf, posterOf, preload, type Movie } from '../data';
 import { duelsKey, loadDuels, readyDuels, withoutPair } from '../survey';
 import { dotted } from '../components/Movie';
 import { useRemote } from '../useRemote';
@@ -61,14 +61,17 @@ function Duels({ duels, onDone }: Readonly<{ duels: [Movie, Movie][]; onDone: ()
     else { set({ duelPicks, picked }); onDone(); }
   };
 
+  // El siguiente duelo entra cuando ya tiene sus pósters (casi siempre: se descargan mientras se elige)
+  const leave = (winner?: Movie) => preload((duels[st.duelIdx + 1] ?? []).map(posterOf), 1500).then(() => { if (ref.current) advance(winner); });
+
   const choose = (idx: number) => {
     if (busy.current) return;
     busy.current = true;
     const winner = pair[idx];
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return advance(winner);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { leave(winner); return; }
     // Feedback de la elección: la ganadora crece, la otra se apaga, y ambas salen
     const cards = ref.current!.querySelectorAll('.mp-poster-btn');
-    gsap.timeline({ onComplete: () => advance(winner) })
+    gsap.timeline({ onComplete: () => { leave(winner); } })
       .to(cards[idx], { scale: 1.05, duration: 0.2, ease: 'power2.out' })
       .to(cards[1 - idx], { autoAlpha: 0.25, scale: 0.95, duration: 0.2, ease: 'power2.out' }, 0)
       .to(cards, { autoAlpha: 0, y: -16, duration: 0.2, ease: 'power2.in' }, '+=0.15');
@@ -78,7 +81,7 @@ function Duels({ duels, onDone }: Readonly<{ duels: [Movie, Movie][]; onDone: ()
     <>
       <StepHeader kicker={t.duelOf(st.duelIdx + 1, duels.length)} title={t.duelQ} hint={t.duelHint} />
       <div data-reveal className="mp-duel-skip">
-        <Button variant="secondary" icon={<Question size={20} weight="bold" aria-hidden />} onClick={() => { if (!busy.current) advance(); }}>{t.duelSkip}</Button>
+        <Button variant="secondary" icon={<Question size={20} weight="bold" aria-hidden />} onClick={() => { if (!busy.current) { busy.current = true; leave(); } }}>{t.duelSkip}</Button>
       </div>
       <div className="mp-duel" ref={ref}>
         {[0, 1].map(i => (

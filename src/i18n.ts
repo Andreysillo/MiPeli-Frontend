@@ -14,6 +14,10 @@ const es = {
     'auth/too-many-requests': 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.', 'auth/network-request-failed': 'No hay conexión. Revisa tu internet e inténtalo de nuevo.',
     'auth/operation-not-allowed': 'El acceso con correo no está habilitado en Firebase.', 'auth/user-disabled': 'Esta cuenta está deshabilitada.',
   },
+  fieldErrors: {
+    missing: { name: 'Escribe tu nombre.', email: 'Escribe tu correo.', password: 'Escribe tu contraseña.' },
+    noAt: 'Al correo le falta el signo @.', badEmail: 'El correo está incompleto. Ejemplo: nombre@correo.com', short: (min: number) => `Usa al menos ${min} caracteres.`,
+  },
   loginError: 'No pudimos iniciar sesión con Google. Inténtalo de nuevo.', popupBlocked: 'Tu navegador bloqueó la ventana de Google. Permite las ventanas emergentes e inténtalo de nuevo.',
   hi: (user: string) => `Hola, ${user}`,
   restart: 'Reiniciar', startNew: 'Empezar una nueva',
@@ -194,6 +198,10 @@ const en: Strings = {
     'auth/email-already-in-use': 'An account with that email already exists. Try signing in.', 'auth/weak-password': 'The password must be at least 6 characters.',
     'auth/too-many-requests': 'Too many attempts. Wait a few minutes and try again.', 'auth/network-request-failed': 'No connection. Check your internet and try again.',
     'auth/operation-not-allowed': 'Email sign-in isn’t enabled in Firebase.', 'auth/user-disabled': 'This account is disabled.',
+  },
+  fieldErrors: {
+    missing: { name: 'Enter your name.', email: 'Enter your email.', password: 'Enter your password.' },
+    noAt: 'The email is missing the @ sign.', badEmail: 'The email is incomplete. Example: name@email.com', short: (min: number) => `Use at least ${min} characters.`,
   },
   loginError: 'We couldn’t sign you in with Google. Please try again.', popupBlocked: 'Your browser blocked the Google window. Allow pop-ups and try again.',
   hi: (user: string) => `Hi, ${user}`,

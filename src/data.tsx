@@ -170,6 +170,16 @@ export function posterOf(m: Movie): string {
 // El mismo póster en otro ancho de TMDB, para miniaturas (el de reemplazo se queda igual)
 export const posterAt = (m: Movie, width: 92 | 185 | 342) => posterOf(m).replace('/t/p/w500/', `/t/p/w${width}/`);
 
+// Descarga pósters antes de mostrarlos. Se cumple cuando están listos o, si la red no da, al pasar `max` ms: nadie se queda esperando
+export const preload = (urls: string[], max: number) => Promise.race([
+  Promise.allSettled(urls.map(url => { const img = new Image(); img.src = url; return img.decode(); })),
+  new Promise(done => { setTimeout(done, max); }),
+]);
+
+// El mazo de la pantalla de carga mientras no llegan las recomendaciones: diez pósters al azar de la portada, otros en cada visita
+export const deckPosters = showcase.map(m => ({ url: m.poster.replace('/w500/', '/w342/'), at: Math.random() }))
+  .sort((a, b) => a.at - b.at).slice(0, 10).map(p => p.url);
+
 // Formato que espera el mural de React Bits
 export const driftItem = (m: Showcase) => ({ title: m.title, year: m.year, rating: String(m.imdb), subtitle: `${m.year} · IMDb ${m.imdb}`, image: m.poster });
 

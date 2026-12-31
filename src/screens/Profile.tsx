@@ -3,10 +3,12 @@ import { ArrowRight, FolderOpen, PencilSimple, Plus, SignOut, Trash, WarningCirc
 import { usesPassword } from '../auth';
 import Button from '../components/Button';
 import ConfirmDialog from '../components/ConfirmDialog';
+import Field from '../components/Field';
 import { posterAt, type Movie } from '../data';
 import { MAX_NAME, knownMovies, loadMovies, type Run } from '../history';
 import type { Strings } from '../i18n';
 import { useApp } from '../store';
+import { useFieldErrors } from '../useFieldErrors';
 import { useRemote } from '../useRemote';
 
 const MAX_THUMBS = 5;
@@ -132,6 +134,7 @@ function DeleteAccountDialog({ onClose }: Readonly<{ onClose: () => void }>) {
   const [password, setPassword] = useState('');
   const [working, setWorking] = useState(false);
   const [error, setError] = useState('');
+  const fields = useFieldErrors();
 
   useEffect(() => {
     const dialog = ref.current!;
@@ -143,14 +146,17 @@ function DeleteAccountDialog({ onClose }: Readonly<{ onClose: () => void }>) {
     return () => { dialog.removeEventListener('close', cancel); dialog.removeEventListener('click', outside); dialog.close(); };
   }, []);
 
-  const submit = (e: FormEvent) => {
+  const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setWorking(true);
+    const form = e.currentTarget;
     setError('');
+    if (!fields.check(form)) return;
+    setWorking(true);
     deleteAccount(withPassword ? password : undefined).catch((err: unknown) => {
       const message = deleteError(t, err);
       if (message === t.deleteFailed) console.error(err); // una contraseña mal escrita no es un error de la app
-      setError(message);
+      if (message === t.deleteWrongPassword) fields.fail(form, { password: message });
+      else setError(message);
       setWorking(false);
     });
   };
@@ -160,13 +166,12 @@ function DeleteAccountDialog({ onClose }: Readonly<{ onClose: () => void }>) {
       <span className="mp-icon-tile"><Trash size={22} weight="duotone" aria-hidden /></span>
       <h2 id="delete-title" className="mp-confirm-title">{t.deleteTitle}</h2>
       <p id="delete-text" className="mp-confirm-text">{t.deleteText}</p>
-      <form className="mp-stack" style={{ gap: 14 }} onSubmit={submit}>
+      <form className="mp-stack" style={{ gap: 14 }} onSubmit={submit} noValidate>
         {withPassword ? (
-          <div className="mp-fieldcol">
-            <label htmlFor="delete-password" className="mp-label">{t.deletePassword}</label>
-            <input id="delete-password" type="password" className="mp-input" value={password} onChange={e => setPassword(e.target.value)}
+          <Field id="delete-password" label={t.deletePassword} error={fields.errors.password}>
+            <input {...fields.aria('delete-password', 'password')} type="password" className="mp-input" value={password} onChange={e => { setPassword(e.target.value); fields.clear('password'); }}
               autoComplete="current-password" required />
-          </div>
+          </Field>
         ) : <p className="mp-confirm-text">{t.deleteGoogle}</p>}
         {error && <p role="alert" className="mp-error"><WarningCircle size={18} weight="fill" aria-hidden />{error}</p>}
         <div className="mp-confirm-actions">

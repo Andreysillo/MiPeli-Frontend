@@ -3,7 +3,7 @@
 // Los duelos, las sugerencias y la búsqueda de títulos vienen del backend (GET /survey/duels, /survey/suggestions y /search).
 import { Alien, Compass, Couch, Drop, Eye, Ghost, Heart, Smiley, type Icon } from '@phosphor-icons/react';
 import { api } from './api';
-import { fromSearch, idOf, type Movie, type Platform, type SearchResult } from './data';
+import { fromSearch, idOf, posterOf, preload, type Movie, type Platform, type SearchResult } from './data';
 import type { Lang } from './i18n';
 import type { Answers } from './recommend';
 
@@ -71,7 +71,14 @@ const duelsPath = (s: DuelAsk) => {
   return `/survey/duels?${q}`;
 };
 export const duelsKey = (s: DuelAsk) => `${duelsPath(s)}#${s.duelSeed}`;
-export const loadDuels = (s: DuelAsk) => once<[Movie, Movie][]>(duelsKey(s), () => api(duelsPath(s)));
+// Los duelos no se dan por listos hasta tener los pósters del primero; los demás se descargan mientras se elige
+export const loadDuels = (s: DuelAsk) => once<[Movie, Movie][]>(duelsKey(s), async () => {
+  const duels = await api<[Movie, Movie][]>(duelsPath(s));
+  const [first, ...rest] = duels.map(pair => pair.map(posterOf));
+  if (first) await preload(first, 2500);
+  preload(rest.flat(), 0);
+  return duels;
+});
 export const readyDuels = (s: DuelAsk) => ready.get(duelsKey(s)) as [Movie, Movie][] | undefined;
 // Las elegidas en los duelos sin las de este par: para cambiar de opinión al volver a un duelo
 export const withoutPair = (picks: string[], pair: [Movie, Movie]) => picks.filter(id => !pair.some(m => idOf(m) === id));

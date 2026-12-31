@@ -142,6 +142,7 @@ src/
   store.ts            global state (screen, answers, session, saved surveys, localStorage persistence, #hash routes)
   api.ts              backend client: timeout for Render's cold start, 429/network/http errors (api.check.ts tests it)
   useRemote.ts        hook to load something from the backend with loading, error and retry
+  useFieldErrors.ts   form errors shown under each field, with a shake (rules come from the HTML attributes)
   history.ts          each account's saved surveys (/surveys with the ID token) and movies by id (/movies) to draw them and to reopen one as it was
   i18n.ts             es/en text
   data.tsx            Movie shape (the backend's Candidate), platforms, landing posters, placeholder poster art, contact and FAQ
@@ -151,7 +152,7 @@ src/
   recommend.check.ts  quick check of those rules (npm run check)
   steps/              one file per survey step, plus StepHeader
   screens/            one screen per file (Welcome, Login, Quest, Loading, Results, Shared, Profile, Faq, Contact)
-  components/         Button, Reveal, PosterGallery, Movie, PosterWall, RuntimeSlider, ConfirmDialog, SiteNav, Footer, MoviesById, Ambient, Rise, GoogleG,
+  components/         Button, Reveal, PosterGallery, Movie, PosterWall, RuntimeSlider, ConfirmDialog, Field, SiteNav, Footer, MoviesById, Ambient, Rise, GoogleG,
                       Credits (TMDB, JustWatch and OMDb attributions), DriftWall (React Bits wall, .jsx)
   styles/global.css   design tokens (color, radii, type) and mp-* classes
 ```
