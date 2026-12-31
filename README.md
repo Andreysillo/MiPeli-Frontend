@@ -151,7 +151,7 @@ src/
   recommend.check.ts  quick check of those rules (npm run check)
   steps/              one file per survey step, plus StepHeader
   screens/            one screen per file (Welcome, Login, Quest, Loading, Results, Shared, Profile, Faq, Contact)
-  components/         Button, Reveal, PosterGallery, Movie, PosterWall, ConfirmDialog, SiteNav, Footer, MoviesById, Ambient, Rise, GoogleG,
+  components/         Button, Reveal, PosterGallery, Movie, PosterWall, RuntimeSlider, ConfirmDialog, SiteNav, Footer, MoviesById, Ambient, Rise, GoogleG,
                       Credits (TMDB, JustWatch and OMDb attributions), DriftWall (React Bits wall, .jsx)
   styles/global.css   design tokens (color, radii, type) and mp-* classes
 ```

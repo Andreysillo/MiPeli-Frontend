@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { Prohibit, X } from '@phosphor-icons/react';
 import { genreName } from '../components/Movie';
-import { avoidOptions, companies, runtimeOptions } from '../survey';
+import RuntimeSlider from '../components/RuntimeSlider';
+import { avoidOptions, companies } from '../survey';
 import { useApp } from '../store';
 import StepHeader from './StepHeader';
 
@@ -34,12 +35,8 @@ export default function ContextStep() {
     <>
       <StepHeader title={t.contextQ} hint={t.contextHint} />
       <div className="mp-stack" style={{ gap: 48, marginTop: 40 }}>
-        <Question id="time-label" num="01" title={t.timeLabel}>
-          <div className="mp-pills" role="group" aria-labelledby="time-label">
-            {runtimeOptions.map(min => (
-              <button key={min ?? 'any'} className="mp-pill" aria-pressed={st.maxRuntime === min} onClick={() => set({ maxRuntime: min })}>{t.timeOption(min)}</button>
-            ))}
-          </div>
+        <Question id="time-label" num="01" title={t.timeLabel} hint={t.timeHint}>
+          <RuntimeSlider labelledBy="time-label" />
         </Question>
         <Question id="company-label" num="02" title={t.companyLabel}>
           <div className="mp-pills" role="group" aria-labelledby="company-label">

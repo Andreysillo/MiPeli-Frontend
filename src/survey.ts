@@ -41,7 +41,7 @@ export const avoidOptions = [
   'Terror', 'Romance', 'Animación', 'Ciencia ficción', 'Acción', 'Comedia', 'Drama', 'Thriller', 'Crimen',
   'Misterio', 'Aventura', 'Fantasía', 'Familia', 'Música', 'Western', 'Bélica', 'Historia',
 ];
-export const runtimeOptions: (number | null)[] = [100, 130, null];
+export const runtimeRange = { min: 90, max: 200, step: 5 }; // en minutos; más allá del máximo, sin límite (null)
 
 // La encuesta siempre abre con las plataformas (ya marcadas las de la última vez) y sigue con el ánimo
 export const buildSteps = (): Step[] => ['platforms', 'mood', 'context', 'duel', 'favorites'];
