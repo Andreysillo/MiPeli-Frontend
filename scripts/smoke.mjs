@@ -1,11 +1,13 @@
-// Prueba de humo: sirve dist/ con las mismas cabeceras de vercel.json (CSP incluida) y comprueba que la app
-// cargue sin violaciones de CSP ni errores: landing → login → encuesta como invitado, Atrás y recarga (la API se simula).
+// Prueba de humo: sirve dist/ con las mismas cabeceras de vercel.json (CSP incluida) y recorre la app en computadora y en celular:
+// landing → login → encuesta como invitado → resultados → ficha → lista compartida. Falla si algo no responde, se sale de la
+// pantalla o deja errores en la consola (la API y los pósters de TMDB se simulan).
+// Requiere un build previo (`npm run build`). `npm run smoke` usa Chrome; `npm run smoke firefox`, `webkit` (el motor de Safari)
+// o `msedge` usan otro. Firefox y WebKit se instalan una vez: `npx playwright-core install firefox webkit`.
 // `node scripts/smoke.mjs --serve` solo deja el servidor abierto para probar a mano.
-// Requiere un build previo (`npm run build`) y Chrome (en CI ya viene instalado; otro navegador: SMOKE_CHANNEL=msedge).
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, resolve, sep } from 'node:path';
-import { chromium } from 'playwright-core';
+import { chromium, devices, firefox, webkit } from 'playwright-core';
 
 const root = resolve('dist');
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2' };
@@ -29,47 +31,16 @@ const base = `http://localhost:${server.address().port}/`;
 if (process.argv.includes('--serve')) {
   console.log(`dist con cabeceras de vercel.json en ${base}  ·  Ctrl+C para cerrar`);
 } else {
+  const name = process.argv[2] ?? 'chrome';
+  const engine = { firefox, webkit }[name];
+  const browser = await (engine ? engine.launch() : chromium.launch({ channel: name }));
+  const { isMobile, ...touch } = devices[name === 'webkit' ? 'iPhone 15' : 'Pixel 7'];
+  // Firefox no acepta isMobile: se prueba con pantalla táctil del mismo tamaño
+  const phone = name === 'firefox' ? { viewport: touch.viewport, hasTouch: true } : { ...touch, isMobile };
   const problems = [];
-  const browser = await chromium.launch({ channel: process.env.SMOKE_CHANNEL ?? 'chrome' });
   try {
-    const page = await browser.newPage();
-    // La encuesta precarga duelos y sugerencias; el smoke no depende del backend (ni de su CORS): listas vacías, y las películas
-    // que se piden por id (la ficha de la portada y las listas compartidas) son de mentira
-    const cors = { 'Access-Control-Allow-Origin': '*' };
-    await page.route(url => url.pathname.startsWith('/survey/'), route => route.fulfill({ json: [], headers: cors }));
-    await page.route(url => url.pathname === '/movies', route => {
-      const ids = new URL(route.request().url()).searchParams.get('ids').split(',');
-      return route.fulfill({ headers: cors, json: ids.map(id => ({ id: Number(id), title: `Película ${id}`, year: 2000, director: null, cast: [], genres: [],
-        runtime: 100, country: null, overview: '', poster: null, imdb: null, platforms: ['Netflix'], viaAnchors: [] })) });
-    });
-    page.on('pageerror', e => problems.push(`pageerror: ${e.message}`));
-    page.on('console', m => {
-      if (m.type() === 'error') problems.push(`console: ${m.text()} (${m.location().url})`);
-    });
-    await page.goto(base);
-    const cta = page.locator('.lp-cta .lp-cta-btn').first();
-    await cta.scrollIntoViewIfNeeded();
-    await cta.click();
-    await page.locator('#auth-email').waitFor({ timeout: 5000 });
-    await page.getByRole('button', { name: /invitado/i }).click();
-    await page.locator('.mp-prow').first().waitFor({ timeout: 5000 });
-    await page.getByRole('button', { name: /siguiente/i }).click();
-    await page.locator('.mp-mood').first().waitFor({ timeout: 5000 });
-    // Atrás vuelve al paso anterior (no saca del sitio) y recargar no pierde la encuesta
-    await page.goBack();
-    await page.locator('.mp-prow').first().waitFor({ timeout: 5000 });
-    await page.goForward();
-    await page.locator('.mp-mood').first().click();
-    await page.reload();
-    await page.locator('.mp-mood[aria-pressed="true"]').waitFor({ timeout: 5000 });
-    // Un enlace compartido abre esa misma lista, sin encuesta y sin botones de afinar
-    await page.goto(`${base}#lista-496243-670`);
-    await page.locator('.mp-gp').nth(1).waitFor({ timeout: 5000 });
-    await page.locator('.mp-gp').first().click();
-    await page.locator('.mp-dlg .mp-watch').waitFor({ timeout: 5000 });
-    if (await page.locator('.mp-refine').count()) problems.push('lista compartida: se puede afinar');
-  } catch (e) {
-    problems.push(`flujo: ${e.message.split('\n')[0]}`);
+    await walk('computadora', { viewport: { width: 1366, height: 768 } });
+    await walk('celular', phone);
   } finally {
     await browser.close();
     server.close();
@@ -78,5 +49,113 @@ if (process.argv.includes('--serve')) {
     console.error(problems.join('\n'));
     process.exit(1);
   }
-  console.log('smoke ok: landing → login → encuesta (Atrás y recarga incluidos) y lista compartida, sin errores ni violaciones de CSP');
+  console.log(`smoke ok en ${name}, computadora y celular: landing → login → encuesta → resultados y lista compartida, sin errores ni violaciones de CSP`);
+
+  async function walk(device, options) {
+    const context = await browser.newContext({ locale: 'es-CR', ...options });
+    const page = await context.newPage();
+    page.setDefaultTimeout(10_000);
+    let step = 'landing';
+    const report = text => problems.push(`${name}, ${device}, ${step}: ${text}`);
+    const press = target => (options.hasTouch ? target.tap() : target.click());
+    const see = async (label, selector) => {
+      step = label;
+      await page.locator(selector).first().waitFor();
+      // Se espera a que terminen las animaciones de entrada: solo cuenta lo que se queda fuera
+      await page.waitForFunction(cutOff, null, { timeout: 3000 }).catch(() => {});
+      const out = await page.evaluate(cutOff);
+      if (out !== true) report(`se sale de la pantalla: ${out}`);
+    };
+    const next = () => press(page.locator('.mp-actionbar .btn-primary'));
+    page.on('pageerror', e => report(`pageerror: ${e.message}`));
+    page.on('console', m => {
+      // cleardot.gif: a veces el SDK de Google prueba así la conexión; la CSP lo bloquea y no afecta el inicio de sesión
+      if (m.type() === 'error' && !m.text().includes('cleardot.gif')) report(`console: ${m.text()} (${m.location().url})`);
+    });
+    await mockApi(page);
+
+    try {
+      await page.goto(base);
+      await see('landing', '.lp-cta');
+      const cta = page.locator('.lp-cta .lp-cta-btn').first();
+      await cta.scrollIntoViewIfNeeded();
+      await press(cta);
+      await see('login', '#auth-email');
+      await press(page.getByRole('button', { name: /invitado/i }));
+      await see('plataformas', '.mp-prow');
+      await next();
+      await see('ánimo', '.mp-mood');
+      // Atrás vuelve al paso anterior (no saca del sitio) y recargar no pierde la encuesta
+      await page.goBack();
+      await see('Atrás', '.mp-prow');
+      await page.goForward();
+      await press(page.locator('.mp-mood').first());
+      await page.reload();
+      await see('recarga', '.mp-mood[aria-pressed="true"]');
+      await next();
+      await page.locator('.mp-mood').first().waitFor({ state: 'detached' });
+      step = 'contexto';
+      await next();
+      await see('duelos', '.mp-duel .mp-poster-btn');
+      // Primero "Legalmente, ambas" y después un póster: los dos caminos tienen que avanzar solos
+      await press(page.locator('.mp-duel-skip .btn').nth(1));
+      await page.getByRole('button', { name: /Duelo C/ }).waitFor();
+      await press(page.getByRole('button', { name: /Duelo C/ }));
+      await see('favoritas', '#fav-search');
+      await page.locator('#fav-search').fill('buscada');
+      await press(page.locator('.mp-hits .mp-sug').first());
+      await page.locator('.mp-chip').first().waitFor();
+      await next();
+      await see('resultados', '.mp-spec .btn-primary');
+      await press(page.locator('.mp-spec .btn-primary'));
+      await see('ficha', '.mp-dlg .mp-watch');
+      await press(page.locator('.mp-dlg-close'));
+      await page.locator('.mp-dlg').waitFor({ state: 'detached' });
+      // Un enlace compartido abre esa misma lista, sin encuesta y sin botones de afinar
+      await page.goto(`${base}#lista-496243-670`);
+      await page.reload();
+      await see('lista compartida', '.mp-gp >> nth=1');
+      await press(page.locator('.mp-gp').first());
+      await see('ficha de la lista compartida', '.mp-dlg .mp-watch');
+      if (await page.locator('.mp-refine').count()) report('se puede afinar');
+    } catch (e) {
+      report(e.message.split('\n')[0]);
+      await page.screenshot({ path: `node_modules/.cache/mipeli-smoke/${name}-${device}.png` });
+    }
+    await context.close();
+  }
+}
+
+// Corre en la página: true si todos los textos y controles caben a lo ancho, o cuál no. .mp-screen recorta lo que sobra, así que el
+// ancho de la página no lo delata. Lo que vive en un carrusel u otra caja que recorta, y lo decorativo (aria-hidden), no cuenta.
+function cutOff() {
+  const width = document.documentElement.clientWidth;
+  const boxed = e => {
+    for (let p = e.parentElement; p && !p.matches('.mp-screen, body'); p = p.parentElement) if (getComputedStyle(p).overflowX !== 'visible') return true;
+    return false;
+  };
+  const bad = [...document.querySelectorAll('h1, h2, h3, p, a, button, input, label, dd')].find(e => {
+    const { left, right, width: w } = e.getBoundingClientRect();
+    return w > 1 && (left < -1 || right > width + 1) && e.checkVisibility({ visibilityProperty: true }) && !e.closest('[aria-hidden="true"]') && !boxed(e);
+  });
+  return bad ? `<${bad.localName} class="${bad.className}"> ${bad.textContent.trim().slice(0, 40)}` : true;
+}
+
+// La prueba no depende del backend ni de TMDB: las películas son de mentira y sin póster (la app dibuja uno)
+async function mockApi(page) {
+  const movie = (id, title = `Película ${id}`) => ({ id, title, year: 2000, director: null, cast: [], genres: [], runtime: 100,
+    country: null, overview: '', poster: null, imdb: null, platforms: ['Netflix'], viaAnchors: [] });
+  const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' };
+  const answers = {
+    '/survey/duels': () => [[movie(1, 'Duelo A'), movie(2, 'Duelo B')], [movie(3, 'Duelo C'), movie(4, 'Duelo D')]],
+    '/survey/suggestions': () => [5, 6, 7, 8].map(id => movie(id)),
+    '/search': () => [{ id: 9, title: 'Buscada', year: 2000, poster: null }],
+    '/recommend': () => Array.from({ length: 12 }, (_, i) => movie(20 + i)),
+    '/movies': url => url.searchParams.get('ids').split(',').map(id => movie(Number(id))),
+  };
+  await page.route(url => url.pathname in answers, route => {
+    const url = new URL(route.request().url());
+    return route.fulfill({ headers, json: answers[url.pathname](url) });
+  });
+  await page.route('https://image.tmdb.org/**', route => route.fulfill({ path: 'favicon.svg' }));
 }

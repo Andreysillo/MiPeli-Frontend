@@ -101,11 +101,13 @@ To test against a local backend, set `API_URL=http://localhost:8001` (any port b
 npm run build      # generates dist/
 npm run typecheck  # tsc --noEmit
 npm run check      # recommender rules (src/recommend.check.ts) and the API client (src/api.check.ts)
-npm run smoke      # after the build: serves dist/ with the vercel.json headers and walks landing → login → survey
+npm run smoke      # after the build: serves dist/ with the vercel.json headers and walks landing → login → survey → results, on desktop and phone
 npm run eval > eval.md  # recommendation quality: top 10 for 11 fixed profiles against the API, to rate by hand (src/recommend.eval.ts)
 ```
 
-`smoke` uses Chrome (another browser: `SMOKE_CHANNEL=msedge npm run smoke`). `npm audit` (critical only), `typecheck`, `check`, the build and `smoke` run in GitHub Actions; Dependabot proposes updates every month.
+`smoke` uses Chrome; `npm run smoke firefox`, `webkit` (Safari's engine) or `msedge` use another browser. Firefox and WebKit are installed once with `npx playwright-core install firefox webkit`. The API and the TMDB posters are mocked, so it does not check the backend.
+
+GitHub Actions runs `npm audit` (critical only), `typecheck` and `check`, plus the build and `smoke` once per browser (Chrome, Firefox and WebKit). If a walk fails, the run keeps a screenshot of the screen where it stopped. Dependabot proposes updates every month.
 
 ## Security
 
