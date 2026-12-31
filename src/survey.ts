@@ -3,7 +3,7 @@
 // Los duelos, las sugerencias y la búsqueda de títulos vienen del backend (GET /survey/duels, /survey/suggestions y /search).
 import { Alien, Compass, Couch, Drop, Eye, Ghost, Heart, Smiley, type Icon } from '@phosphor-icons/react';
 import { api } from './api';
-import { fromSearch, idOf, posterOf, preload, type Movie, type Platform, type SearchResult } from './data';
+import { fromSearch, idOf, posterAt, posterOf, preload, type Movie, type Platform, type SearchResult } from './data';
 import type { Lang } from './i18n';
 import type { Answers } from './recommend';
 
@@ -47,7 +47,7 @@ export const runtimeRange = { min: 90, max: 200, step: 5 }; // en minutos; más 
 export const buildSteps = (): Step[] => ['platforms', 'mood', 'context', 'duel', 'favorites'];
 
 // Los duelos (cuatro pares curados con contrastes de tono, época y estilo) y las sugerencias para tocar si no se les ocurre
-// una favorita. Las listas viven en el backend (app/catalog.py). Se piden una vez por idioma (la encuesta las pide al abrir,
+// una favorita. Las listas viven en el backend (app/catalog.py). Se piden una vez por idioma y encuesta (al abrirla,
 // antes de llegar al paso) y lo ya recibido se lee sin esperar; si falla, se olvida para que "Reintentar" pida de nuevo.
 // ponytail: las respuestas quedan en memoria toda la sesión (unos KB por idioma o encuesta); un tope si algún día crecen
 const pending = new Map<string, Promise<unknown>>();
@@ -82,9 +82,15 @@ export const loadDuels = (s: DuelAsk) => once<[Movie, Movie][]>(duelsKey(s), asy
 export const readyDuels = (s: DuelAsk) => ready.get(duelsKey(s)) as [Movie, Movie][] | undefined;
 // Las elegidas en los duelos sin las de este par: para cambiar de opinión al volver a un duelo
 export const withoutPair = (picks: string[], pair: [Movie, Movie]) => picks.filter(id => !pair.some(m => idOf(m) === id));
-const suggestionsPath = (lang: Lang) => `/survey/suggestions?lang=${lang}`;
-export const loadSuggestions = (lang: Lang) => once<Movie[]>(suggestionsPath(lang));
-export const readySuggestions = (lang: Lang) => ready.get(suggestionsPath(lang)) as Movie[] | undefined;
+// Las sugerencias son otras en cada encuesta (duelSeed) y las mismas al recargar o cambiar de idioma. Sus pósters se adelantan
+type SuggestionsAsk = { lang: Lang; duelSeed: number };
+export const suggestionsPath = (s: SuggestionsAsk) => `/survey/suggestions?lang=${s.lang}&seed=${s.duelSeed}`;
+export const loadSuggestions = (s: SuggestionsAsk) => once<Movie[]>(suggestionsPath(s), async () => {
+  const movies = await api<Movie[]>(suggestionsPath(s));
+  preload(movies.map(m => posterAt(m, 342)), 0);
+  return movies;
+});
+export const readySuggestions = (s: SuggestionsAsk) => ready.get(suggestionsPath(s)) as Movie[] | undefined;
 
 // Las candidatas de la recomendación (POST /recommend): el backend las filtra y recommend.ts las ordena.
 // La clave es lo que cambia qué candidatas hay: afinar (más como esta, ya la vi, no me interesa, cuántas) no vuelve a pedir,

@@ -3,7 +3,7 @@ import { Check, X } from '@phosphor-icons/react';
 import { idOf, posterAt, type Movie } from '../data';
 import { isAbort } from '../api';
 import Button from '../components/Button';
-import { MAX_FAVORITES, MIN_QUERY, SEARCH_DELAY_MS, loadSuggestions, readySuggestions, searchMovies } from '../survey';
+import { MAX_FAVORITES, MIN_QUERY, SEARCH_DELAY_MS, loadSuggestions, readySuggestions, searchMovies, suggestionsPath } from '../survey';
 import { useRemote } from '../useRemote';
 import { dotted } from '../components/Movie';
 import { useApp } from '../store';
@@ -14,13 +14,24 @@ type Search = 'idle' | 'loading' | 'done' | 'error';
 // Huecos que se ven mientras llegan las sugerencias
 const WAITING = [1, 2, 3, 4, 5, 6];
 
-// Paso 4: hasta tres películas que ama (las que pesan más en el resultado). Buscador de TMDB (vía backend) y sugerencias para tocar.
+// Un póster para tocar: igual en los resultados de la búsqueda y en las sugerencias
+function PosterPick({ m, label, disabled, onPick }: Readonly<{ m: Movie; label: string; disabled?: boolean; onPick: (m: Movie) => void }>) {
+  const { st } = useApp();
+  return (
+    <button className="mp-poster-btn mp-sug" aria-pressed={st.liked.includes(idOf(m))} aria-label={label} disabled={disabled} onClick={() => onPick(m)}>
+      <img src={posterAt(m, 342)} alt="" width={342} height={513} />
+      <span className="mp-check"><Check size={14} weight="bold" aria-hidden /></span>
+    </button>
+  );
+}
+
+// Paso 5: hasta tres películas que ama (las que pesan más en el resultado). Buscador de TMDB (vía backend) y sugerencias para tocar.
 export default function FavoritesStep() {
   const { st, set, t } = useApp();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Movie[]>([]);
   const [status, setStatus] = useState<Search>('idle');
-  const suggestions = useRemote(() => loadSuggestions(st.lang), st.lang, () => readySuggestions(st.lang));
+  const suggestions = useRemote(() => loadSuggestions(st), suggestionsPath(st), () => readySuggestions(st));
   const full = st.liked.length >= MAX_FAVORITES;
   const matches = results.filter(m => !st.liked.includes(idOf(m)));
   // Los chips de las elegidas
@@ -61,14 +72,12 @@ export default function FavoritesStep() {
             {status === 'done' && matches.length === 0 && t.noMatch}
           </p>
           {matches.length > 0 && (
-            <ul className="mp-search-list">
+            <ul className="mp-sugs mp-hits">
               {matches.map(m => (
                 <li key={m.id}>
-                  <button onClick={() => add(m)}>
-                    <img src={posterAt(m, 92)} alt="" width={40} height={60} />
-                    <span className="mp-search-title">{m.title}</span>
-                    <span className="mp-label tnum">{dotted(m.year, m.director)}</span>
-                  </button>
+                  <PosterPick m={m} label={dotted(m.title, m.year)} onPick={add} />
+                  {/* Hay muchas con el mismo nombre: el título y el año las distinguen (el botón ya los dice) */}
+                  <p aria-hidden>{m.title}<span className="mp-label tnum">{m.year}</span></p>
                 </li>
               ))}
             </ul>
@@ -97,11 +106,7 @@ export default function FavoritesStep() {
           )}
           <div className="mp-sugs">
             {suggestions.data?.map(m => (
-              <button key={m.id} className="mp-poster-btn mp-sug" aria-pressed={st.liked.includes(idOf(m))} aria-label={m.title}
-                disabled={full && !st.liked.includes(idOf(m))} onClick={() => toggle(m)}>
-                <img src={posterAt(m, 342)} alt="" width={342} height={513} />
-                <span className="mp-check"><Check size={14} weight="bold" aria-hidden /></span>
-              </button>
+              <PosterPick key={m.id} m={m} label={m.title} disabled={full && !st.liked.includes(idOf(m))} onPick={toggle} />
             ))}
           </div>
         </div>

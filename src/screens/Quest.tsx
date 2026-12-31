@@ -50,7 +50,7 @@ export default function Quest() {
   const isLast = qi >= steps.length - 1;
   // Pide las sugerencias al abrir la encuesta (y despierta a la API). Los duelos dependen del ánimo y del contexto: se piden ya en ese paso,
   // cuando se deja de tocar las opciones, para que al pasar estén con sus pósters. Si fallan, cada paso lo vuelve a intentar y ofrece reintentar
-  useEffect(() => { loadSuggestions(st.lang).catch(() => {}); }, [st.lang]);
+  useEffect(() => { loadSuggestions(st).catch(() => {}); }, [st.lang, st.duelSeed]);
   const duels = duelsKey(st);
   useEffect(() => {
     if (kind !== 'context') return;
