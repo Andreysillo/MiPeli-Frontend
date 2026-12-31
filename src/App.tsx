@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, type ComponentType } from 'react';
-import { ArrowCounterClockwise, CheckCircle, Globe, SignOut, UserCircle, type Icon } from '@phosphor-icons/react';
+import { flushSync } from 'react-dom';
+import { ArrowCounterClockwise, CheckCircle, Globe, Moon, SignOut, Sun, UserCircle, type Icon } from '@phosphor-icons/react';
 import ConfirmDialog from './components/ConfirmDialog';
 import Footer from './components/Footer';
 import SiteNav from './components/SiteNav';
@@ -7,7 +8,7 @@ import Reveal from './components/Reveal';
 import { StoreContext, blankSurvey, useStore, type Confirm, type Screen, type State } from './store';
 import type { Fate } from './i18n';
 import { signOutUser } from './auth';
-import { raiseCurtain } from './curtain';
+import { changeBehindCurtain, raiseCurtain } from './curtain';
 import Welcome from './screens/Welcome';
 import Login from './screens/Login';
 import Quest from './screens/Quest';
@@ -47,6 +48,10 @@ export default function App() {
     else if (kind === 'redo') redoSurvey();
     else startSurvey();
   };
+  // flushSync: la página tiene que haber cambiado antes de que el telón suba
+  const nextTheme = st.theme === 'light' ? 'dark' : 'light';
+  const themeLabel = st.theme === 'light' ? t.toDark : t.toLight;
+  const switchTheme = () => changeBehindCurtain(nextTheme, () => flushSync(() => set({ theme: nextTheme })));
   const actions = (
     <div className="mp-header-actions">
       {st.loggedIn && (
@@ -54,6 +59,9 @@ export default function App() {
           <UserCircle size={18} weight="bold" aria-hidden /><span className="mp-hide-sm">{t.myProfile}</span>
         </a>
       )}
+      <button className="mp-lang mp-theme" onClick={switchTheme} title={themeLabel} aria-label={themeLabel}>
+        {st.theme === 'light' ? <Moon size={18} weight="bold" aria-hidden /> : <Sun size={18} weight="bold" aria-hidden />}
+      </button>
       <button className="mp-lang" onClick={() => set({ lang: st.lang === 'es' ? 'en' : 'es' })} title={t.langHint} aria-label={t.langHint}>
         <Globe className="mp-hide-xs" size={18} weight="bold" aria-hidden /> {st.lang === 'es' ? 'EN' : 'ES'}
       </button>

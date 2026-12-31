@@ -9,7 +9,7 @@ export default function PosterWall({ scrim }: Readonly<{ scrim: string }>) {
     <>
       <div className="mp-bg">
         <DriftWall items={wall} columns={6} tileWidth={150} tileHeight={225} gap={18} tilt={16} turn={-14} perspective={1200} depth={120} speed={42} direction="up"
-          variance={0.45} parallax={0.6} lift={70} fade={0.62} dim={0.5} overlayColor="#0f0f14" />
+          variance={0.45} parallax={0.6} lift={70} fade={0.62} dim={0.5} overlayColor="var(--bg)" />
       </div>
       <div className="mp-scrim" style={{ background: scrim }} />
     </>

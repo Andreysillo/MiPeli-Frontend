@@ -2,7 +2,7 @@
 export type Fate = 'survey' | 'saved' | 'unsaved';
 
 const es = {
-  langHint: 'Cambiar idioma', navHome: 'Inicio', navContact: 'Contacto', navSignIn: '¡Inicia sesión!',
+  langHint: 'Cambiar idioma', toLight: 'Cambiar a modo claro', toDark: 'Cambiar a modo oscuro', navHome: 'Inicio', navContact: 'Contacto', navSignIn: '¡Inicia sesión!',
   google: 'Continuar con Google', guest: 'Entrar como invitado', guestName: 'invitado', faq: 'Preguntas frecuentes',
   continueAs: (user: string) => `Continuar como ${user}`, signOut: 'Cerrar sesión',
   loginTitle: 'Inicia sesión', registerTitle: 'Crea tu cuenta', tabLogin: 'Iniciar sesión', tabRegister: 'Crear cuenta', submitLogin: 'Entrar', submitRegister: 'Crear cuenta',
@@ -162,7 +162,7 @@ const es = {
     'Si contestas “¿Te sirvieron las recomendaciones?”, guardamos tu respuesta con el ánimo, la compañía y las películas de esa encuesta, para mejorar. Es anónima: no lleva tu nombre, tu cuenta ni tu IP.',
     'Si tienes sesión, tus encuestas guardadas (respuestas, películas recomendadas, nombre y fecha) se guardan en el servidor, ligadas a tu cuenta, para que las veas desde cualquier dispositivo. Se conservan las 30 más recientes, y al borrar una en Mi perfil se borra también del servidor.',
     'El servidor corre en Render (Estados Unidos) y las encuestas se guardan en MongoDB Atlas. Tu IP solo se usa, en memoria y durante un minuto, para limitar cuántas peticiones se hacen. Los datos de las películas salen de TMDB, y los pósters se cargan directamente desde TMDB, como cualquier imagen.',
-    'No usamos cookies de publicidad ni de seguimiento, y no hay analítica. Para funcionar, MiPeli guarda en tu navegador (almacenamiento local) tu idioma, tus plataformas y lo que prefieres evitar; el avance de tu encuesta se guarda solo hasta que cierras la pestaña. Firebase guarda ahí datos técnicos de su servicio y, si inicias sesión, tu sesión. Al entrar con Google, Google puede usar sus propias cookies en su ventana. Si borras los datos del sitio en tu navegador, todo esto desaparece.',
+    'No usamos cookies de publicidad ni de seguimiento, y no hay analítica. Para funcionar, MiPeli guarda en tu navegador (almacenamiento local) tu idioma, el modo claro u oscuro, tus plataformas y lo que prefieres evitar; el avance de tu encuesta se guarda solo hasta que cierras la pestaña. Firebase guarda ahí datos técnicos de su servicio y, si inicias sesión, tu sesión. Al entrar con Google, Google puede usar sus propias cookies en su ventana. Si borras los datos del sitio en tu navegador, todo esto desaparece.',
     'Las sugerencias se envían desde tu propia app de correo: MiPeli no las guarda.',
     'No vendemos ni compartimos tus datos, y no los usamos para publicidad.',
   ],
@@ -187,7 +187,7 @@ export type Strings = typeof es;
 export type Lang = 'es' | 'en';
 
 const en: Strings = {
-  langHint: 'Switch language', navHome: 'Home', navContact: 'Contact', navSignIn: 'Sign in!',
+  langHint: 'Switch language', toLight: 'Switch to light mode', toDark: 'Switch to dark mode', navHome: 'Home', navContact: 'Contact', navSignIn: 'Sign in!',
   google: 'Continue with Google', guest: 'Continue as guest', guestName: 'guest', faq: 'FAQ',
   continueAs: (user: string) => `Continue as ${user}`, signOut: 'Sign out',
   loginTitle: 'Sign in', registerTitle: 'Create your account', tabLogin: 'Sign in', tabRegister: 'Create account', submitLogin: 'Sign in', submitRegister: 'Create account',
@@ -346,7 +346,7 @@ const en: Strings = {
     'If you answer “Were the recommendations useful?”, we store your answer with the mood, the company and the movies of that survey, to improve. It is anonymous: it doesn’t carry your name, your account or your IP.',
     'If you are signed in, your saved surveys (answers, recommended movies, name and date) are stored on the server, tied to your account, so you can see them from any device. The 30 most recent are kept, and deleting one in My profile deletes it from the server too.',
     'The server runs on Render (United States) and surveys are stored in MongoDB Atlas. Your IP is only used, in memory and for one minute, to limit how many requests are made. Movie data comes from TMDB, and posters load straight from TMDB, like any image.',
-    'We don’t use advertising or tracking cookies, and there is no analytics. To work, MiPeli keeps your language, your platforms and what you prefer to avoid in your browser (local storage); your survey progress is kept only until you close the tab. Firebase keeps technical data of its service there and, if you sign in, your session. When you sign in with Google, Google may use its own cookies in its window. If you clear the site’s data in your browser, all of this disappears.',
+    'We don’t use advertising or tracking cookies, and there is no analytics. To work, MiPeli keeps your language, light or dark mode, your platforms and what you prefer to avoid in your browser (local storage); your survey progress is kept only until you close the tab. Firebase keeps technical data of its service there and, if you sign in, your session. When you sign in with Google, Google may use its own cookies in its window. If you clear the site’s data in your browser, all of this disappears.',
     'Suggestions are sent from your own email app: MiPeli doesn’t store them.',
     'We don’t sell or share your data, and we don’t use it for advertising.',
   ],

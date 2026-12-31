@@ -3,3 +3,5 @@
 if (['', '#home', '#top'].includes(location.hash) && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
   document.documentElement.classList.add('intro');
 }
+// El tema elegido (store.ts lo guarda), para que la página no se pinte primero en oscuro
+try { if (JSON.parse(localStorage.getItem('mipeli:v1') ?? '{}').theme === 'light') document.documentElement.dataset.theme = 'light'; } catch { /* sin storage: oscuro */ }

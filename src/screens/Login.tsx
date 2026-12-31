@@ -90,7 +90,7 @@ export default function Login() {
   if (reset) {
     return (
       <section className="mp-screen">
-        <PosterWall scrim="radial-gradient(60% 80% at 50% 52%,rgba(15,15,20,.94),rgba(15,15,20,.45) 68%,transparent)" />
+        <PosterWall scrim="radial-gradient(60% 80% at 50% 52%,rgba(var(--paper),.94),rgba(var(--paper),.45) 68%,transparent)" />
         <div className="mp-content mp-container mp-page" style={{ pointerEvents: 'none' }}>
           <div className="mp-auth">
             {backBtn(() => switchMode('login'))}
@@ -120,7 +120,7 @@ export default function Login() {
 
   return (
     <section className="mp-screen">
-      <PosterWall scrim="radial-gradient(60% 80% at 50% 52%,rgba(15,15,20,.94),rgba(15,15,20,.45) 68%,transparent)" />
+      <PosterWall scrim="radial-gradient(60% 80% at 50% 52%,rgba(var(--paper),.94),rgba(var(--paper),.45) 68%,transparent)" />
       {/* El contenedor deja pasar el cursor para que el mural reaccione; solo el formulario lo recibe */}
       <div className="mp-content mp-container mp-page" style={{ pointerEvents: 'none' }}>
         <div className="mp-auth">

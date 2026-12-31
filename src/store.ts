@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { L, type Lang } from './i18n';
 import { platforms, type Movie, type Platform } from './data';
 import { avoidOptions, buildSteps, type Company, type Mood, type Step } from './survey';
@@ -6,11 +6,12 @@ import { authEnabled, confirmIdentity, deleteCurrentUser, firstName, onUserChang
 import { MAX_NAME, MAX_RUNS, deleteAllRemote, deleteRemote, fetchRuns, loadMovies, renameRemote, saveRemote, sendRating, type Rating, type Run } from './history';
 
 export type Screen = 'welcome' | 'login' | 'quest' | 'loading' | 'results' | 'shared' | 'profile' | 'faq' | 'contacto';
+export type Theme = 'dark' | 'light';
 export type Confirm = 'signout' | 'restart' | 'redo'; // aviso abierto antes de una acción que no se deshace
 
 export type State = {
   screen: Screen;
-  loggedIn: boolean; user: string; lang: Lang;
+  loggedIn: boolean; user: string; lang: Lang; theme: Theme;
   // Sesión de Firebase: uid y correo. authReady dice que Firebase ya respondió si hay sesión (hasta entonces no se sabe)
   uid: string; email: string; authReady: boolean;
   numMovies: number;
@@ -58,7 +59,7 @@ const routes: Record<string, Screen> = {
   '#home': 'welcome', '#faq': 'faq', '#contacto': 'contacto', '#perfil': 'profile', '#entrar': 'login', '#encuesta': 'quest', '#resultados': 'results',
 };
 // La sesión (loggedIn, user) no se guarda aquí: la restaura Firebase
-const PERSISTED = ['numMovies', 'lang', 'avoid', 'ownedPlatforms'] as const;
+const PERSISTED = ['numMovies', 'lang', 'theme', 'avoid', 'ownedPlatforms'] as const;
 
 const QUEST_PERSISTED = [
   'questSteps', 'qi', 'duelIdx', 'questActive', 'runId', 'snapshot', 'duelSeed', 'duelsFor', 'rating',
@@ -105,7 +106,7 @@ function initialState(): State {
   // La foto de una encuesta guardada necesita la lista de la cuenta, que al recargar todavía no llegó: se vuelve a abrir desde el perfil
   const start = quest.snapshot && location.hash === '#resultados' ? { screen: 'profile' as Screen } : fromHash(location.hash, quest);
   return {
-    loggedIn: false, user: '', lang: saved.lang || 'es',
+    loggedIn: false, user: '', lang: saved.lang || 'es', theme: saved.theme === 'light' ? 'light' : 'dark',
     uid: '', email: '', authReady: !authEnabled, // sin Firebase configurado nadie va a responder: no hay nada que esperar
     numMovies: saved.numMovies || 5,
     avoid: Array.isArray(saved.avoid) ? saved.avoid.filter(g => avoidOptions.includes(g)).slice(0, avoidOptions.length - 1) : [],
@@ -241,6 +242,12 @@ export function useStore() {
     if (leaving === null || leaving === 'login') history.replaceState(null, '', url);
     else history.pushState(null, '', url);
   }, [st.screen, st.qi]);
+
+  // El tema va en <html> (global.css); intro.ts lo pone antes de pintar al cargar. El navegador del teléfono toma el color de su barra del <meta>
+  useLayoutEffect(() => {
+    document.documentElement.dataset.theme = st.theme;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', st.theme === 'light' ? '#f4f4f4' : '#0f0f14');
+  }, [st.theme]);
 
   // El idioma y el título del documento siguen a la app (lectores de pantalla, traductor del navegador, pestañas)
   useEffect(() => {

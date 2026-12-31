@@ -29,7 +29,7 @@ This repo is the **frontend**. The backend (FastAPI, on Render) lives in [MiPeli
 - Results in a gallery of framed posters, with director, cast, IMDb rating, platforms and buttons to fine-tune (more like this, already seen, not interested).
 - Sign in with Google, email and password, or as a guest.
 - **My profile**: each survey of an account is saved automatically on the backend and can be renamed, reopened (showing what was recommended that day, with today's platforms, and a button to recalculate) or deleted from any device, and the account itself can be deleted there too, along with its surveys. Guests save nothing.
-- Spanish and English, dark and accessible interface, animations that respect `prefers-reduced-motion`.
+- Spanish and English, dark and light themes (switched behind the opening curtain and remembered), accessible interface, animations that respect `prefers-reduced-motion`.
 
 ## App flow
 
@@ -131,8 +131,8 @@ vercel.json           Vercel build and security headers (CSP, nosniff, frame-anc
 scripts/smoke.mjs     smoke test with the vercel.json headers (npm run smoke)
 src/
   main.tsx            mounts <App />
-  intro.ts            runs in the <head>: decides whether the landing opens with the white curtain
-  curtain.ts          lifts that curtain once the page is mounted (markup in index.html, motion in global.css)
+  intro.ts            runs in the <head>: decides whether the landing opens with the white curtain, and applies the saved theme
+  curtain.ts          lifts that curtain once the page is mounted, and runs it again to change the theme, ignoring clicks meanwhile (markup in index.html, motion in global.css)
   App.tsx             shell: header (nav, My profile, language), current screen, confirmation notices, toast
   auth.ts             session: the functions the app uses; downloads firebase.ts separately so the landing doesn't wait for it
   firebase.ts         Firebase Authentication: Google, email/password, reset, sign out, session listener
@@ -167,11 +167,11 @@ src/
 
 ## Palette (60-30-10 rule)
 
-- **60%** movie-theater background `#0F0F14`.
-- **30%** text `#F4F4F4`, grays, borders and cards `#1F1F2E`. Selection, focus and progress are white.
+- **60%** movie-theater background `#0F0F14` (light theme: `#F4F4F4`, with dark text and white cards).
+- **30%** text `#F4F4F4`, grays, borders and cards `#1F1F2E`. Selection, focus and progress use the text color.
 - **10%** red `#E50914`, only on the primary action button (`.btn-primary`); with white text it reaches 4.8:1 (WCAG AA).
 
-The Google button follows the dark theme of the [Sign in with Google brand guidelines](https://developers.google.com/identity/branding-guidelines). Posters keep their colors: they are content, not interface.
+The Google button follows the dark and light themes of the [Sign in with Google brand guidelines](https://developers.google.com/identity/branding-guidelines). Posters keep their colors: they are content, not interface.
 
 ## Data credits
 
