@@ -9,7 +9,7 @@ import FavoritesStep from '../steps/FavoritesStep';
 import MoodStep from '../steps/MoodStep';
 import PlatformsStep from '../steps/PlatformsStep';
 import { deckPosters, preload } from '../data';
-import { buildSteps, duelsKey, loadDuels, loadSuggestions, readyDuels, withoutPair, type Step } from '../survey';
+import { buildSteps, duelsPath, loadDuels, loadSuggestions, readyDuels, withoutPair, type Step } from '../survey';
 import { useApp } from '../store';
 
 const stepClass = (i: number, current: number) => {
@@ -51,7 +51,7 @@ export default function Quest() {
   // Pide las sugerencias al abrir la encuesta (y despierta a la API). Los duelos dependen del ánimo y del contexto: se piden ya en ese paso,
   // cuando se deja de tocar las opciones, para que al pasar estén con sus pósters. Si fallan, cada paso lo vuelve a intentar y ofrece reintentar
   useEffect(() => { loadSuggestions(st).catch(() => {}); }, [st.lang, st.duelSeed]);
-  const duels = duelsKey(st);
+  const duels = duelsPath(st);
   useEffect(() => {
     if (kind !== 'context') return;
     const id = setTimeout(() => { loadDuels(st).catch(() => {}); }, 500);

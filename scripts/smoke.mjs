@@ -100,6 +100,12 @@ if (process.argv.includes('--serve')) {
       // Primero "Legalmente, ambas" y después un póster: los dos caminos tienen que avanzar solos
       await press(page.locator('.mp-duel-skip .btn').nth(1));
       await page.getByRole('button', { name: /Duelo C/ }).waitFor();
+      // Cambiar el idioma traduce el duelo en el que va, no vuelve al primero
+      step = 'idioma en los duelos';
+      const language = page.locator('.mp-lang[title]:not(.mp-theme, .mp-profile)');
+      await press(language);
+      await page.getByRole('button', { name: /Duel C/ }).waitFor();
+      await press(language);
       await press(page.getByRole('button', { name: /Duelo C/ }));
       await see('favoritas', '#fav-search');
       await page.locator('#fav-search').fill('buscada');
@@ -120,6 +126,7 @@ if (process.argv.includes('--serve')) {
       if (await page.locator('.mp-refine').count()) report('se puede afinar');
     } catch (e) {
       report(e.message.split('\n')[0]);
+      page.removeAllListeners('console'); // la captura en WebKit deja un aviso de CSP que no es de la app
       await page.screenshot({ path: `node_modules/.cache/mipeli-smoke/${name}-${device}.png` });
     }
     await context.close();
@@ -143,11 +150,14 @@ function cutOff() {
 
 // La prueba no depende del backend ni de TMDB: las películas son de mentira y sin póster (la app dibuja uno)
 async function mockApi(page) {
-  const movie = (id, title = `Película ${id}`) => ({ id, title, year: 2000, director: null, cast: [], genres: [], runtime: 100,
+  // "n.º" pegado al número: "Película 1" y "Película 2" serían de la misma saga y recommend.ts las descartaría
+  // Los duelos cambian de título según el idioma
+  const duel = (id, letter, url) => movie(id, `${url.searchParams.get('lang') === 'en' ? 'Duel' : 'Duelo'} ${letter}`);
+  const movie = (id, title = `Película n.º${id}`) => ({ id, title, year: 2000, director: null, cast: [], genres: [], runtime: 100,
     country: null, overview: '', poster: null, imdb: null, platforms: ['Netflix'], viaAnchors: [] });
   const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' };
   const answers = {
-    '/survey/duels': () => [[movie(1, 'Duelo A'), movie(2, 'Duelo B')], [movie(3, 'Duelo C'), movie(4, 'Duelo D')]],
+    '/survey/duels': url => [[duel(1, 'A', url), duel(2, 'B', url)], [duel(3, 'C', url), duel(4, 'D', url)]],
     '/survey/suggestions': () => [5, 6, 7, 8].map(id => movie(id)),
     '/search': () => [{ id: 9, title: 'Buscada', year: 2000, poster: null }],
     '/recommend': () => Array.from({ length: 12 }, (_, i) => movie(20 + i)),

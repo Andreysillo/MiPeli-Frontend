@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Question, Scales } from '@phosphor-icons/react';
 import Button from '../components/Button';
 import { idOf, posterOf, preload, type Movie } from '../data';
-import { duelsKey, loadDuels, readyDuels, withoutPair } from '../survey';
+import { duelsId, duelsPath, loadDuels, readyDuels, withoutPair } from '../survey';
 import { dotted } from '../components/Movie';
 import { useRemote } from '../useRemote';
 import { useApp } from '../store';
@@ -14,9 +14,9 @@ import StepHeader from './StepHeader';
 // se puede reintentar o saltar el paso. Si las respuestas cambiaron desde los últimos duelos, se empieza de cero.
 export default function DuelStep({ onDone }: Readonly<{ onDone: () => void }>) {
   const { st, set, t } = useApp();
-  const key = duelsKey(st);
-  const { data: duels, failed, retry } = useRemote(() => loadDuels(st), key, () => readyDuels(st));
-  useEffect(() => { if (st.duelsFor !== key) set({ duelsFor: key, duelIdx: 0, duelPicks: [] }); }, [key, st.duelsFor, set]);
+  const id = duelsId(st);
+  const { data: duels, failed, retry } = useRemote(() => loadDuels(st), duelsPath(st), () => readyDuels(st));
+  useEffect(() => { if (st.duelsFor !== id) set({ duelsFor: id, duelIdx: 0, duelPicks: [] }); }, [id, st.duelsFor, set]);
 
   // Sin pares (el backend omite los que no pudo traer) es lo mismo que un error: no hay nada que elegir
   if (failed || duels?.length === 0) {

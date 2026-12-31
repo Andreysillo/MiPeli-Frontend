@@ -12,7 +12,7 @@ El backend ([MiPeli-Backend](https://github.com/Andreysillo/MiPeli-Backend)) ent
 |---|---|---|
 | `POST /recommend` | Público, para que los invitados también reciban recomendaciones | 10 por minuto |
 | `GET /search?q=&lang=` | Público | 60 por minuto |
-| `GET /survey/duels?lang=&moods=&company=&avoid=`, `GET /survey/suggestions?lang=` | Público | 30 por minuto |
+| `GET /survey/duels?lang=&moods=&company=&avoid=&seed=`, `GET /survey/suggestions?lang=&seed=` | Público | 30 por minuto |
 | `GET /movies?ids=&lang=&watch=` (hasta 50 ids, 10 con `watch=true`; sección 8) | Público | 30 por minuto |
 | `GET`, `POST /surveys`, `PATCH`, `DELETE /surveys/{id}` (sección 8) | `Authorization: Bearer <idToken>` | |
 | `POST /feedback` ("¿Te sirvieron las recomendaciones?"; sección 9) | Público y anónimo | 10 por minuto |

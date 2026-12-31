@@ -62,24 +62,26 @@ function once<T>(key: string, fetch: () => Promise<T> = () => api<T>(key)): Prom
   return p;
 }
 // Los duelos salen de lo ya contestado (ánimo, compañía, lo que evita) y cambian en cada encuesta: duelSeed es nuevo en cada
-// una (blankSurvey), así una encuesta nueva con las mismas respuestas pide otros. La clave también dice para qué se armaron (duelsFor).
+// una (blankSurvey), así una encuesta nueva con las mismas respuestas pide otros. duelsId dice para qué se armaron (st.duelsFor)
+// y no lleva el idioma: con otro son los mismos duelos, traducidos.
 type DuelAsk = Pick<Answers, 'moods' | 'company' | 'avoid'> & { lang: Lang; duelSeed: number };
-const duelsPath = (s: DuelAsk) => {
-  const q = new URLSearchParams({ lang: s.lang, company: s.company });
+export const duelsId = (s: Omit<DuelAsk, 'lang'>) => {
+  const q = new URLSearchParams({ company: s.company, seed: String(s.duelSeed) });
   for (const m of s.moods) q.append('moods', m);
   for (const g of s.avoid) q.append('avoid', g);
-  return `/survey/duels?${q}`;
+  return q.toString();
 };
-export const duelsKey = (s: DuelAsk) => `${duelsPath(s)}#${s.duelSeed}`;
+export const duelsPath = (s: DuelAsk) => `/survey/duels?lang=${s.lang}&${duelsId(s)}`;
 // Los duelos no se dan por listos hasta tener los pósters del primero; los demás se descargan mientras se elige
-export const loadDuels = (s: DuelAsk) => once<[Movie, Movie][]>(duelsKey(s), async () => {
+export const loadDuels = (s: DuelAsk) => once<[Movie, Movie][]>(duelsPath(s), async () => {
   const duels = await api<[Movie, Movie][]>(duelsPath(s));
   const [first, ...rest] = duels.map(pair => pair.map(posterOf));
   if (first) await preload(first, 2500);
   preload(rest.flat(), 0);
   return duels;
 });
-export const readyDuels = (s: DuelAsk) => ready.get(duelsKey(s)) as [Movie, Movie][] | undefined;
+// Recién cambiado el idioma valen los del otro (son los mismos): se siguen viendo mientras llega la traducción
+export const readyDuels = (s: DuelAsk) => (ready.get(duelsPath(s)) ?? ready.get(duelsPath({ ...s, lang: s.lang === 'es' ? 'en' : 'es' }))) as [Movie, Movie][] | undefined;
 // Las elegidas en los duelos sin las de este par: para cambiar de opinión al volver a un duelo
 export const withoutPair = (picks: string[], pair: [Movie, Movie]) => picks.filter(id => !pair.some(m => idOf(m) === id));
 // Las sugerencias son otras en cada encuesta (duelSeed) y las mismas al recargar o cambiar de idioma. Sus pósters se adelantan

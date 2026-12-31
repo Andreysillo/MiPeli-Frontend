@@ -157,15 +157,29 @@ export function useStore() {
     setSt(x => ({ ...x, runId: run.id, runs: prev ? x.runs.map(r => (r.id === run.id ? run : r)) : [run, ...x.runs].slice(0, MAX_RUNS) }));
     saveRemote(run).catch(failed);
   }, [failed]);
+  // Los datos de las elegidas en el idioma de ahora; si mientras llegaban volvió a cambiar, esa respuesta ya no sirve
+  const loadPicked = useCallback((ids: string[]) => {
+    const { lang } = live.current;
+    loadMovies(ids, lang).then(
+      found => setSt(s => (s.lang === lang ? { ...s, picked: { ...s.picked, ...found } } : s)),
+      () => { /* sin títulos no hay "Parecida a…" ni ancla, el resto sí */ },
+    );
+  }, []);
+  // Al cambiar de idioma (no al abrir), los títulos ya elegidos también cambian
+  const pickedLang = useRef(st.lang);
+  useEffect(() => {
+    if (pickedLang.current === st.lang) return;
+    pickedLang.current = st.lang;
+    loadPicked(Object.keys(live.current.picked));
+  }, [st.lang, loadPicked]);
   // Reabre una encuesta guardada: restaura sus respuestas y muestra lo que se recomendó ese día (snapshot), con dónde verlo hoy.
   // Recalcular o afinar desde ahí la vuelve a calcular con las candidatas de hoy. Sus elegidas se piden aparte (el título del ancla)
   const openRun = useCallback((id: string) => {
     const run = live.current.runs.find(r => r.id === id);
     if (!run) return;
     setSt(s => ({ ...s, ...run.answers, runId: id, snapshot: true, questActive: false, rating: null, screen: 'results' }));
-    loadMovies([...run.answers.liked, ...run.answers.duelPicks], live.current.lang)
-      .then(found => setSt(s => ({ ...s, picked: { ...s.picked, ...found } })), () => { /* sin títulos no hay "Parecida a…" ni ancla, el resto sí */ });
-  }, []);
+    loadPicked([...run.answers.liked, ...run.answers.duelPicks]);
+  }, [loadPicked]);
   // Valora las recomendaciones que se están viendo; volver a contestar cambia la misma valoración. Si no se pudo mandar, se desmarca
   const rate = useCallback((useful: boolean, movies: number[]) => {
     const { rating: prev, moods, company } = live.current;
