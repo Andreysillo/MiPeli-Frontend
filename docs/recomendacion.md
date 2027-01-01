@@ -38,8 +38,8 @@ Al pasar el límite responde `429` con `Retry-After` (expuesto por CORS): el fro
 |---|---|---|---|
 | `moods[]` | Hasta 2 sensaciones: `laugh`, `tension`, `feel`, `mind`, `epic`, `scare`, `cozy`, `real` | Paso 1 | Suben el puntaje; se traducen a `with_genres` (OR con `\|`) y `with_keywords`. La traducción vive en el backend (config), no en el frontend |
 | `maxRuntime` | Minutos máximos o `null` | Paso 2 | `with_runtime.lte` |
-| `company` | `solo`, `couple`, `friends`, `family` | Paso 2 | `family` excluye terror, thriller y crimen (`without_genres`); las demás suman géneros |
-| `avoid[]` | Géneros a evitar | Paso 2 (se guarda) | `without_genres` |
+| `company` | `solo`, `couple`, `friends`, `family` | Paso 2 | `family` excluye terror, thriller y crimen (`without_genres`); las demás suman géneros. `family` pide además clasificación de G a PG-13 (EE. UU.). Con `scare` no cuenta: solo sale terror |
+| `avoid[]` | Géneros a evitar | Paso 2 (se guarda) | `without_genres`, salvo los que pide el ánimo: no se ofrecen y, si estaban guardados, no cuentan |
 | `duelPicks[]` | Ganadoras de los duelos (una por duelo, las dos con "Legalmente, ambas" o ninguna) | Paso 4 | Anclas de peso 0,4 (si son más de 4, se reparten el peso de 4); para TMDB /recommendations solo completan hasta 3 anclas con las favoritas |
 | `liked[]` | Favoritas escritas o tocadas (máx. 3) | Paso 4 | Anclas de peso 1 |
 | `boosted[]` | "Más como esta" desde los resultados | Afinar | Anclas de peso 0,8; la película sigue en la lista |

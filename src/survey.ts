@@ -36,6 +36,14 @@ export const companyRules: Record<Company, { boost: string[]; ban: string[] }> =
   family: { boost: ['Animación', 'Familia', 'Aventura', 'Comedia'], ban: ['Terror', 'Thriller', 'Crimen'] },
 };
 
+export const genresOf = (key: Mood) => moods.find(x => x.key === key)!.genres;
+// El ánimo manda: los géneros que pide no se pueden evitar (tampoco si quedaron guardados de otra vez) y con "Un buen susto"
+// no cuenta con quién se ve. Igual en el backend (settle en filters.py)
+export const settle = <T extends { moods: Mood[]; company: Company; avoid: string[] }>(a: T): T => {
+  const wanted = a.moods.flatMap(genresOf);
+  return { ...a, company: a.moods.includes('scare') ? 'solo' : a.company, avoid: a.avoid.filter(g => !wanted.includes(g)) };
+};
+
 // Géneros que se pueden evitar (en TMDB: without_genres) y duraciones máximas en minutos (with_runtime.lte; null = sin límite)
 export const avoidOptions = [
   'Terror', 'Romance', 'Animación', 'Ciencia ficción', 'Acción', 'Comedia', 'Drama', 'Thriller', 'Crimen',

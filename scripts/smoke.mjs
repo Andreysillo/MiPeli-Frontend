@@ -95,6 +95,9 @@ if (process.argv.includes('--serve')) {
       await next();
       await page.locator('.mp-mood').first().waitFor({ state: 'detached' });
       step = 'contexto';
+      // El ánimo elegido es "Reír": la comedia no se puede evitar
+      await page.locator('.mp-pills-avoid .mp-pill').first().waitFor();
+      if (await page.locator('.mp-pills-avoid').getByText('Comedia').count()) report('deja evitar el género del ánimo');
       await next();
       await see('duelos', '.mp-duel .mp-poster-btn');
       // Primero "Legalmente, ambas" y después un póster: los dos caminos tienen que avanzar solos

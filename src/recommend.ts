@@ -1,7 +1,7 @@
 // Ordena las películas candidatas según las respuestas de la encuesta: puntaje, razones y marcas.
 // El backend entrega las candidatas ya filtradas (docs/recomendacion.md); el puntaje se calcula aquí, así afinar responde al instante.
 import { idOf, type Movie, type Platform } from './data';
-import { companyRules, moods, type Company, type Mood } from './survey';
+import { companyRules, genresOf, settle, type Company, type Mood } from './survey';
 
 // Por qué sale una película: parecida a una que eligió (o del mismo director), va con su mood, o está en su plataforma
 export type Reason = { kind: 'director' | 'liked' | 'mood' | 'platform'; ref: string };
@@ -15,7 +15,6 @@ export type Answers = {
   duelPicks: string[]; liked: string[]; boosted: string[]; disliked: string[]; seen: string[]; ownedPlatforms: Platform[];
 };
 
-const genresOf = (key: Mood) => moods.find(x => x.key === key)!.genres;
 // Lo que un ánimo exige de verdad, como MOOD_REQUIRED en el backend: "feel" son historias de amor (el drama solo suma)
 const REQUIRED: Partial<Record<Mood, string[]>> = { feel: ['Romance'], cozy: ['Animación', 'Familia'] };
 
@@ -121,7 +120,8 @@ function withDirectors(recs: Rec[], favorites: Movie[], fitsMood: (m: Movie) => 
 }
 
 // `movies`: las candidatas y las películas elegidas que se conozcan (las anclas se buscan aquí por id)
-export function recommend(a: Answers, movies: Movie[]): Rec[] {
+export function recommend(answers: Answers, movies: Movie[]): Rec[] {
+  const a = settle(answers);
   // Las favoritas pesan más que las ganadoras de los duelos (que son contra otra al azar y dicen menos del gusto);
   // "más como esta" (boosted) suma sin sacar la película de la lista
   const duelWeight = DUEL_WEIGHT * Math.min(1, DUELS / a.duelPicks.length);
@@ -169,11 +169,14 @@ export function recommend(a: Answers, movies: Movie[]): Rec[] {
     return { rec: { ...m, reasons: reasons.slice(0, 2), flags }, score };
   };
 
-  // Primero las que cumplen todo lo pedido (plataformas y duración), cada grupo por puntaje; luego variedad y directores
+  // Primero las que cumplen todo lo pedido (plataformas y duración) y, entre ellas, las del ánimo: con Toy Story de favorita y
+  // en familia, "algo de tensión" era todo Pixar. Cada grupo va por puntaje; luego variedad y directores
   const { first, later } = spread(movies
+    // Un susto es de terror aunque las favoritas tiren para otro lado: con Toy Story de favorita salía Toy Story 3
+    .filter(m => !a.moods.includes('scare') || m.genres.includes('Terror'))
     .filter(m => !known.has(idOf(m)) && !m.genres.some(g => banned.has(g)) && !duelSagas.has(sagaOf(m)))
     .map(rank)
-    .sort((x, y) => x.rec.flags.length - y.rec.flags.length || y.score - x.score)
+    .sort((x, y) => x.rec.flags.length - y.rec.flags.length || Number(fitsMood(y.rec)) - Number(fitsMood(x.rec)) || y.score - x.score)
     .map(r => r.rec), favorites.some(m => !animated(m)) ? MAX_ANIMATED : Infinity);
   return withGem([...withDirectors(first, favorites, fitsMood), ...later], dated);
 }

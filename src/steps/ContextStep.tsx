@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Prohibit, X } from '@phosphor-icons/react';
 import { genreName } from '../components/Movie';
 import RuntimeSlider from '../components/RuntimeSlider';
-import { avoidOptions, companies } from '../survey';
+import { avoidOptions, companies, genresOf, settle } from '../survey';
 import { useApp } from '../store';
 import StepHeader from './StepHeader';
 
@@ -27,9 +27,13 @@ function Question({ id, num, title, hint, icon, children }: QuestionProps) {
 export default function ContextStep() {
   const { st, set, t } = useApp();
   const toggleAvoid = (g: string) => set({ avoid: st.avoid.includes(g) ? st.avoid.filter(x => x !== g) : [...st.avoid, g] });
-  const avoidNames = st.avoid.map(g => genreName(g, st.lang)).join(', ');
+  // Lo que pide el ánimo no está entre las opciones; si lo evitaba de antes, se le guarda para otra encuesta
+  const wanted = st.moods.flatMap(genresOf);
+  const options = avoidOptions.filter(g => !wanted.includes(g));
+  const { avoid } = settle(st);
+  const avoidNames = avoid.map(g => genreName(g, st.lang)).join(', ');
   // Evitarlos todos no dejaría nada que recomendar: al faltar uno, los demás se bloquean
-  const avoidFull = st.avoid.length >= avoidOptions.length - 1;
+  const avoidFull = avoid.length >= options.length - 1;
 
   return (
     <>
@@ -45,8 +49,8 @@ export default function ContextStep() {
         </Question>
         <Question id="avoid-label" num="03" title={t.avoidLabel} hint={t.avoidHint} icon={<Prohibit className="mp-q-icon" weight="bold" aria-hidden />}>
           <div className="mp-pills mp-pills-avoid" role="group" aria-labelledby="avoid-label">
-            {avoidOptions.map(g => {
-              const on = st.avoid.includes(g);
+            {options.map(g => {
+              const on = avoid.includes(g);
               return (
                 <button key={g} className="mp-pill" aria-pressed={on} disabled={avoidFull && !on} onClick={() => toggleAvoid(g)}>
                   {on && <X size={16} weight="bold" aria-hidden />}
@@ -56,7 +60,7 @@ export default function ContextStep() {
             })}
           </div>
           <p className="mp-q-summary" aria-live="polite">
-            {st.avoid.length > 0 ? t.avoidSome(avoidNames) : t.avoidNone}
+            {avoid.length > 0 ? t.avoidSome(avoidNames) : t.avoidNone}
             {avoidFull && <strong> {t.avoidMax}</strong>}
           </p>
         </Question>

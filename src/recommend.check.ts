@@ -31,6 +31,13 @@ ok(!ids({ liked: [OLDBOY] }).includes(OLDBOY) && !ids({ duelPicks: [SEVEN] }).in
 ok(!ids({ seen: [PARASITE], disliked: [DRIVE] }).some(id => id === PARASITE || id === DRIVE), 'vistas y descartadas no salen');
 ok(ids({ boosted: [OLDBOY] }).includes(OLDBOY), '"más como esta" no la saca de la lista');
 ok(ids({ company: 'family' }).every(id => !byId(id).genres.some(g => ['Terror', 'Thriller', 'Crimen'].includes(g))), 'en familia no sale terror, thriller ni crimen');
+const scare: Movie = { ...byId(OLDBOY), id: 900, title: 'Susto', genres: ['Terror', 'Thriller'] };
+const scared = (a: Partial<Answers>) => recommend({ ...base, moods: ['scare'], ...a }, [...catalog, scare]).map(idOf);
+ok(scared({ company: 'family', avoid: ['Terror'] }).join() === scared({}).join() && scared({}).includes('900') && scared({ liked: [COCO] }).every(id => id === '900' || byId(id).genres.includes('Terror')), 'con "un buen susto", ni la familia ni las favoritas ni un "evitar terror" guardado cambian nada');
+ok(ids({ moods: ['laugh'], avoid: ['Comedia'] }).includes(SUPERBAD), 'lo que pide el ánimo no se puede evitar');
+const pixar = [900, 901].map((n): Movie => ({ ...byId(COCO), id: n, title: `Dibujos ${'ab'[n - 900]}`, genres: ['Animación', 'Familia', 'Comedia'], director: null }));
+const mystery: Movie = { ...byId(COCO), id: 902, title: 'Misterio', genres: ['Misterio'], director: null, cast: [], country: 'FR' };
+ok(recommend({ ...base, company: 'family', liked: ['900'] }, [...pixar, mystery])[0].id === 902, 'el ánimo va antes que parecerse a una favorita');
 
 const mubi = recommend({ ...base, ownedPlatforms: ['Mubi'] }, catalog);
 const firstOff = mubi.findIndex(m => m.flags.includes('offPlatform'));
